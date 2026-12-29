@@ -54,6 +54,11 @@ test("landing animation pause, media and demo entry", async ({ page }) => {
   await page.getByRole("button", { name: "Pause motion" }).click();
   await expect(page.locator("video").first()).toHaveJSProperty("paused", true);
   await page.getByRole("button", { name: "Play motion" }).click();
+  const story = page.locator('#how');
+  for (const name of [/Approve the refund/, /Check the return/, /Pair at checkout/]) {
+    await story.getByRole('button', { name }).click();
+  }
+  await expect(story.getByRole('status')).toContainText('Payment paired');
   await page.getByRole("link", { name: "Try the demo" }).click();
   await expect(page).toHaveURL(/\/demo$/);
 });
@@ -74,4 +79,23 @@ test("Halo concept has navigable sections and explains wallet availability", asy
   await expect(page.getByRole("dialog")).toContainText("Design preview");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
+});
+
+test('a reduced-motion visit can open the organizer directly from the hero', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const entry = page.getByRole('link', { name: 'Create a booking link' });
+  await expect(entry).toBeInViewport();
+  await expect(page.locator('video').first()).toHaveJSProperty('paused', true);
+  await entry.click();
+  await expect(page).toHaveURL(/\/app$/);
+  const pass = page.getByRole('article', { name: 'Workshop ticket' });
+  await page.getByLabel('Workshop name').fill('Printmaking in the park');
+  await expect(pass).toContainText('Printmaking in the park');
+  await expect(pass).toContainText('0.005 tBNB');
+  await expect(page.getByText(/Payments paused/)).toBeVisible();
+  await expect(page.locator('video').first()).toHaveJSProperty('paused', true);
+  await page.getByRole('button', { name: 'Play motion' }).click();
+  await page.getByRole('button', { name: 'Pause motion' }).click();
+  await expect(page.locator('video').first()).toHaveJSProperty('paused', true);
 });

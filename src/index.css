@@ -85,9 +85,6 @@ dialog::backdrop {
   line-height: 1.55;
   text-wrap: pretty;
 }
-.rp .hero-copy h1 {
-  font-size: clamp(46px, 5.3vw, 82px);
-}
 .hero video {
   object-position: 52% center;
 }
@@ -220,6 +217,48 @@ dialog::backdrop {
   align-items: center;
   gap: 24px;
 }
+.ref,
+.receipt,
+.receipt span,
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.beat button {
+  padding: 18px 0;
+  width: 100%;
+  text-align: left;
+  font-size: clamp(18px, 2vw, 26px);
+  letter-spacing: -0.025em;
+  color: #ccc7e2;
+  font-weight: 600;
+}
+.beat button[aria-expanded="true"],
+.beat button:hover {
+  color: white;
+}
+.beat button span {
+  font-size: 14px;
+  color: #c4badd;
+  margin-right: 6px;
+}
+.beat button svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.beat p {
+  color: #e0dcec;
+  max-width: 410px;
+  margin: 0 0 24px 36px;
+  line-height: 1.6;
+}
+.example {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
 .slip {
   width: min(100%, 510px);
   color: #211c34;
@@ -241,16 +280,6 @@ dialog::backdrop {
 .receipt,
 .flow {
   justify-content: space-between;
-}
-.ref {
-  font-size: 14px;
-  color: #5f586e;
-  margin-block: 24px 6px;
-}
-.slip strong {
-  display: block;
-  font-size: clamp(22px, 2.2vw, 30px);
-  letter-spacing: -0.03em;
 }
 .flow {
   margin-block: 24px;
@@ -380,9 +409,6 @@ dialog::backdrop {
   .hero-copy h1 {
     font-size: clamp(42px, 10vw, 60px);
   }
-  .rp .hero-copy h1 {
-    font-size: clamp(30px, 9.3vw, 56px);
-  }
   .hero-copy p {
     margin-bottom: 22px;
     font-size: 16px;
@@ -497,13 +523,13 @@ dialog::backdrop {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:has(.landing:not(.still)) {
+  html:has(.landing:not(.still),.pair-home:not(.still)) {
     scroll-behavior: smooth;
   }
   .landing:not(.still) .hero-copy h1 {
     animation: rise 0.57s cubic-bezier(0.2, 0.7, 0.1, 1);
   }
-  .landing:not(.still) .flow,
+  .pair-home:not(.still) .flow,
   .checkout h2,
   .demo dialog[open] {
     animation: rise 0.32s ease-out;
@@ -566,15 +592,11 @@ dialog::backdrop {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .landing:not(.still) .slip {
-    transform: translateY(calc(34px * var(--arrival, 0)))
-      rotate(calc(3deg * var(--arrival, 0)));
-  }
-  .landing:not(.still) .direction:before {
+  .pair-home:not(.still) .direction:before {
     transform-origin: left;
     animation: send 0.52s ease-out;
   }
-  .landing:not(.still) .direction:after {
+  .pair-home:not(.still) .direction:after {
     content: "";
     position: absolute;
     left: 0;

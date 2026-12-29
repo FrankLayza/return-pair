@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarDays, Check, Copy, ArrowUpRight, ArrowRight, RefreshCw, LockKeyhole, Ticket, Wallet, CircleAlert } from 'lucide-react';
-import { Brand } from './Landing';
+import { Check, Copy, ArrowUpRight, RefreshCw, LockKeyhole, Wallet, Info } from 'lucide-react';
+import { Brand, ActionArrow, Film, MotionButton, Pass, useMotion } from './PairUI';
 import { walletInfo, type Provider } from './testnet';
 import './workshops.css';
 
@@ -21,18 +21,18 @@ async function api(action: string, data = {}) {
   if (!response.ok) throw new Notice(value.error || 'Booking unavailable. Refresh to check its status.');
   return value;
 }
-function Pass({ title, studio, start }: Pick<Link, 'title' | 'studio' | 'start'>) {
-  return <article className="rp-pass" aria-label="Workshop ticket">
-    <div className="rp-pass-top"><Ticket aria-hidden /> One seat <span>BSC Testnet</span></div>
-    <h2>{title || 'Your workshop'}</h2><p>{studio || 'Organizer'}</p>
-    <p className="rp-time"><CalendarDays size={18} aria-hidden />{dateLabel(start)}</p>
-    <div className="rp-stub"><span>Seat price</span><strong>0.005 tBNB</strong></div>
-  </article>;
+function TicketPreview({ title, studio, start }: Pick<Link, 'title' | 'studio' | 'start'>) {
+  const [paused, setPaused] = useMotion();
+  return <div className={`rp-stage ${paused ? 'still' : ''}`}>
+    <Film name="lead" paused={paused} />
+    <Pass title={title} studio={studio} date={dateLabel(start)} />
+    <MotionButton paused={paused} toggle={() => setPaused(!paused)} />
+  </div>;
 }
 function Terms() {
-  return <div className="rp-terms"><LockKeyhole size={19} aria-hidden /><div><h3>Private returns</h3>
-    <p>The organizer can use the saved request for a full refund if they cancel. Refunds require their approval and funding.</p>
-    <p>Keep this browser’s site data. Reconnecting a wallet alone cannot restore a private request.</p></div></div>;
+  return <div className="rp-terms"><LockKeyhole size={17} aria-hidden />
+    <p>Keep this browser's site data. Your wallet alone can't restore a private request.</p>
+  </div>;
 }
 export function Workshops() {
   const [wallet, setWallet] = useState<Awaited<ReturnType<typeof walletInfo>>>();
@@ -98,31 +98,44 @@ export function Workshops() {
     if (!buyer) { setTitle(''); setWhen(''); }
     requestAnimationFrame(() => document.getElementById('rp-records')?.focus());
   }
-  return <div className="workspace">
+  return <div className="booking-app">
     <a className="skip" href="#work">Skip to bookings</a>
-    <header><Brand /><button className="rp-wallet" disabled={!!busy} onClick={() => perform('Connecting', connect)}>
-      <Wallet size={18} aria-hidden />{wallet ? wallet.account.slice(0,6) + '…' + wallet.account.slice(-4) : 'Connect wallet'}</button></header>
+    <header className="pair-header"><Brand />
+      <nav aria-label="Workshop"><a href="/#how">How it works</a><a href="/#questions">FAQ</a></nav>
+      <button className="pair-ink" disabled={!!busy} onClick={() => perform('Connecting', connect)}>
+        <Wallet size={17} aria-hidden />{wallet ? wallet.account.slice(0,6) + '\u2026' + wallet.account.slice(-4) : 'Connect wallet'}
+      </button>
+    </header>
     <main id="work">
-      <div className="rp-heading"><div><h1>{buyer ? 'Your booking' : 'Workshop links'}</h1>
-        <p>{buyer ? 'Check your seat and prepare a private return request.' : 'Create a single-use checkout for one guest.'}</p></div>
-        <button className="rp-text" disabled={!!busy} onClick={() => perform('Refreshing', load)}><RefreshCw size={16} aria-hidden />Refresh</button></div>
-      <div className="rp-notice"><CircleAlert size={19} aria-hidden /><div><strong>BSC Testnet · Payments paused</strong>
-        <p>Booking links and private requests work locally. Pool deployment is pending. No funds will move.</p>
-        {wallet && <p>{Number(wallet.wei) / 1e18} tBNB available in connected wallet</p>}</div></div>
-      <div role="alert">{error}</div><div role="status">{busy && busy + '…'}</div>
-      {buyer ? link && <div className="rp-layout"><Pass {...link} /><section className="rp-detail" id="rp-records" tabIndex={-1}>
+      <div className="rp-heading"><div>
+        <h1>{buyer ? 'Your booking' : 'Workshop links'}</h1>
+        <p>{buyer ? 'Check the booking before saving a private return request.' : 'Create one link for each guest. Each link reserves a single seat.'}</p>
+      </div>
+      <div className="rp-network">
+        <span><Info size={16} aria-hidden />BSC Testnet &middot; Payments paused</span>
+        <p>{wallet ? `${Number(wallet.wei) / 1e18} tBNB available in connected wallet` : 'Local requests only. No funds will move.'}</p>
+      </div></div>
+      <div className="rp-feedback" role="alert">{error}</div>
+      <div className="rp-feedback" role="status">{busy && busy + '\u2026'}</div>
+      {buyer && !link && !busy && <button className="rp-text" onClick={() => perform('Refreshing', load)}>Retry booking <RefreshCw size={16} aria-hidden /></button>}
+      {buyer ? link && <div className="rp-layout"><TicketPreview {...link} /><section className="rp-detail" id="rp-records" tabIndex={-1}>
         <h2>{link.status === 'open' ? 'Prepare your return' : link.status === 'paired' && !link.destination ? 'Link already used' : statusLabel[link.status]}</h2>
         <dl><div><dt>Payment</dt><dd>Unpaid</dd></div><div><dt>Refund</dt><dd>No payment to refund</dd></div></dl>
+        <p>The organizer must approve and fund any refund. Saving a request gives them a private destination to use if they cancel.</p>
         <Terms />{link.status === 'open' && <><p>Only the intended guest should claim this link. Saving a request uses the single seat.</p>
-        <button className="rp-action" disabled={!!busy} onClick={() => perform('Saving request', prepare)}>Save return request <ArrowRight aria-hidden /></button></>}</section></div>
+        <button className="pair-ink rp-action" disabled={!!busy} onClick={() => perform('Saving request', prepare)}>Save return request <ActionArrow /></button></>}
+        <button className="rp-text" disabled={!!busy} onClick={() => perform('Refreshing', load)}><RefreshCw size={16} aria-hidden />Refresh booking</button></section></div>
         : <><div className="rp-layout"><form onSubmit={event => { event.preventDefault(); void perform('Creating link', prepare); }}>
           <h2>New booking</h2>
+          <p>{wallet ? 'One seat costs 0.005 tBNB.' : 'Connect a testnet wallet to save your link.'}</p>
           <label>Workshop name<input required minLength={2} maxLength={70} placeholder="e.g. Handbound journals" value={title} onChange={e => setTitle(e.target.value)} /></label>
           <label>Organizer name<input required minLength={2} maxLength={70} autoComplete="organization" placeholder="Studio or organizer" value={studio} onChange={e => setStudio(e.target.value)} /></label>
           <label>Starts · {Intl.DateTimeFormat().resolvedOptions().timeZone}<input type="datetime-local" required value={when} onChange={e => setWhen(e.target.value)} /></label>
-          <button disabled={!!busy} className="rp-action">Create booking link <ArrowRight aria-hidden /></button>
-        </form><div><Pass {...{ title, studio, start }} /><Terms /></div></div>
-        <section id="rp-records" tabIndex={-1}><h2>Links in this browser</h2>
+          <button disabled={!!busy} className="pair-ink rp-action">Create booking link <ActionArrow /></button>
+          <Terms />
+        </form><TicketPreview {...{ title, studio, start }} /></div>
+        <section id="rp-records" tabIndex={-1}><div className="rp-record-head"><h2>Links in this browser</h2>
+          <button className="rp-text" disabled={!!busy} onClick={() => perform('Refreshing', load)}><RefreshCw size={16} aria-hidden />Refresh</button></div>
           <p>Share only with your guest. Local links open on this computer. Use a separate browser profile for the guest.</p>
           {!links.length && !busy && !error && <p>No booking links yet.</p>}
           {links.map(item => <article key={item.id} className="rp-row"><div><h3>{item.title}</h3><p>{dateLabel(item.start)} · {statusLabel[item.status]}</p></div>

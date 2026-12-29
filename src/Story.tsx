@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Pass } from "./PairUI";
 import { ArrowDownRight, ArrowRight, Check, LockKeyhole } from "lucide-react";
 const steps = [
   [
@@ -52,13 +53,8 @@ export function Story() {
             </div>
           ))}
         </div>
-        <div className="example" data-range="0 0.78">
-          <div className="slip">
-            <div className="ref">
-              <span>Example booking</span>
-              <code>RP-0418</code>
-            </div>
-            <strong>Landscape printmaking</strong>
+        <div className="example">
+          <Pass title="Landscape printmaking" studio="Fieldwork Studio" label="Example booking">
             <div className={index === 0 ? "flow" : "flow reversed"} key={index}>
               <span className="sr-only">
                 {from} to {to}
@@ -69,14 +65,14 @@ export function Story() {
               </span>
               <span aria-hidden="true">Fieldwork Studio</span>
             </div>
-            <div className="receipt" role="status">
+            <div className="pair-perf receipt" role="status">
               <b>0.005 tBNB</b>
-              <span>
+              <span key={status}>
                 {index === 0 ? <LockKeyhole /> : <Check />}
                 {status}
               </span>
             </div>
-          </div>
+          </Pass>
           <button className="advance" onClick={() => set((index + 1) % 3)}>
             {
               ["Next: merchant approval", "Next: buyer sync", "Replay example"][
@@ -93,11 +89,15 @@ export function Story() {
 export const faq = [
   [
     "Is this real money?",
-    "No. This is a local simulation with test amounts. Both roles share the same demo data. No wallet, real transfer or live Privacy Pools connection is involved.",
+    "No. The walkthrough is a local simulation with test amounts. The app creates real requests using a testnet wallet, but payments and refunds are paused.",
   ],
   [
     "What stays private?",
-    "The proposed flow avoids giving support a public refund address. The merchant still knows the booking, amount and paired requests. The demo uses sample IDs and provides no financial privacy.",
+    "Your browser encrypts the private details of each request. The organizer sees the shared requests and booking details. The demo uses sample data.",
+  ],
+  [
+    "Can I open the link on another device?",
+    "Links currently work on the same computer. Open the guest link in a separate browser profile. Keep that profile and its site data to retain the return request.",
   ],
   [
     "Can the merchant change the destination?",

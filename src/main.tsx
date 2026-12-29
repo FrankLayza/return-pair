@@ -23,7 +23,8 @@ import { spring, pull } from "./vbase/core.js";
 import type { Booking } from "../server/demo.ts";
 import "@fontsource-variable/dm-sans";
 import "./index.css";
-import { Landing, Brand } from "./Landing";
+import { Landing } from "./Landing";
+import { Brand } from "./PairUI";
 import "./style.css";
 import { Workshops } from "./Workshops";
 

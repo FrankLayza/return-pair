@@ -1,10 +1,10 @@
 .demo {
-  --paper: #f6f5f2;
-  --ink: #211e28;
-  --muted: #65616b;
-  --line: #e0ddd8;
-  --accent: #aa3b19;
-  --studio: #28202c;
+  --paper: #f7f7f8;
+  --ink: #191820;
+  --muted: #575561;
+  --line: #dbdbe1;
+  --accent: #513892;
+  --studio: #302947;
   min-height: 100svh;
   color: var(--ink);
   background: var(--paper);
@@ -98,7 +98,7 @@
   content: "";
   height: 1px;
   width: clamp(18px, 3vw, 48px);
-  background: #d4d0ce;
+  background: #d6d3e0;
   margin-right: 6px;
 }
 .demo .steps li span,
@@ -112,7 +112,7 @@
 .demo .steps span {
   width: 26px;
   height: 26px;
-  background: #f0efed;
+  background: #edecf4;
   font-size: 13px;
   transition:
     color 0.22s,
@@ -136,13 +136,13 @@
 }
 .demo .guide-button {
   justify-self: end;
-  border: 1px solid #d9d6d3;
+  border: 1px solid #dbdbe1;
   border-radius: 30px;
   padding: 0 17px;
   gap: 8px;
 }
 .demo .guide-button:hover {
-  background: #f6f3ef;
+  background: #f0eff7;
   color: var(--ink);
 }
 .demo .guide-button svg {
@@ -171,7 +171,7 @@
 .demo nav {
   position: relative;
   isolation: isolate;
-  background: #e8e6e2;
+  background: #e7e6ee;
   padding: 4px;
   border-radius: 40px;
   gap: 0;
@@ -195,7 +195,7 @@
 .demo nav button {
   width: 118px;
   border-radius: 30px;
-  color: #655f62;
+  color: #575561;
   min-height: 40px;
 }
 .demo nav button:is([aria-pressed="true"], :hover) {
@@ -245,11 +245,12 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background: #201824;
+  background: #29233c;
   color: white;
   --inset: clamp(25px, 3vw, 44px);
 }
 .demo .pass > img {
+  filter: grayscale(1) sepia(.2) hue-rotate(210deg) saturate(2);
   position: absolute;
   inset: 0;
   z-index: -2;
@@ -263,7 +264,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(to bottom, transparent 30%, #201824 57%);
+  background: linear-gradient(to bottom, transparent 30%, #29233c 57%);
 }
 .demo .studio {
   position: absolute;
@@ -302,7 +303,7 @@
 }
 .demo .pass p svg,
 .demo .stub svg {
-  color: #ffc295;
+  color: #d8ccfa;
 }
 .demo .stub {
   margin: 0 var(--inset);
@@ -391,8 +392,8 @@
   color: #493f66;
 }
 .demo .route > span:last-child i {
-  background: #ffebd9;
-  color: #933614;
+  background: #efe9fb;
+  color: #513892;
 }
 .demo .route .rail {
   position: relative;
@@ -415,7 +416,7 @@
   left: 0;
   width: 24px;
   height: 24px;
-  color: #8e391e;
+  color: #513892;
   background: white;
   transform: translateX(calc((100cqw - 24px) * var(--distance)));
 }
@@ -427,7 +428,7 @@
   --distance: 1;
 }
 .demo .primary {
-  background: #211b28;
+  background: #17161c;
   border-radius: 40px;
   color: #fff;
   min-height: 56px;
@@ -451,8 +452,8 @@
   right: 8px;
   width: 40px;
   height: 40px;
-  background: #ffaf73;
-  color: #211b28;
+  background: #d7cbff;
+  color: #17161c;
 }
 .demo .primary span svg {
   width: 20px;
@@ -531,7 +532,7 @@
   margin-left: 8px;
 }
 .demo .switch [aria-pressed="true"] {
-  background: #e7e4df;
+  background: #e5e3ee;
   color: var(--ink);
 }
 .demo select {
@@ -810,6 +811,7 @@
     overflow: hidden;
   }
   .demo .pass > img {
+  filter: grayscale(1) sepia(.2) hue-rotate(210deg) saturate(2);
     width: 100%;
     height: 100%;
     object-position: 62% 43%;
@@ -817,9 +819,9 @@
   .demo .pass:before {
     background: linear-gradient(
       0deg,
-      #201824 3%,
-      #201824f5 28%,
-      #201824cf 56%,
+      #29233c 3%,
+      #29233cf5 28%,
+      #29233ccf 56%,
       transparent 84%
     );
   }
@@ -1040,8 +1042,8 @@
     background: linear-gradient(
       to bottom,
       transparent 8%,
-      #201824d9 34%,
-      #201824 96%
+      #29233cd9 34%,
+      #29233c 96%
     );
   }
   .demo .studio {
