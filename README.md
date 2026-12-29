@@ -1,10 +1,22 @@
 # Return Pair
 
-A local workshop checkout and refund demo. See [PRODUCT.md](PRODUCT.md) for the intended Privacy Pools v2 application.
+Create one workshop link per guest and pair private payment and return requests using the Privacy Pools v2 SDK. Public BSC testnet settlement is pending. No wallet transfer or refund can be submitted from the app yet.
 
 ## Run locally
 
-Use Node 24 and npm in this directory. Run `npm ci` on a fresh checkout, then `npm run dev` and open http://127.0.0.1:5173. Choose **Open app** or go directly to http://127.0.0.1:5173/app. The landing page example runs independently of the booking database. The Vite dev and preview servers include the local API. Serving `dist` alone will omit the API.
+Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Open http://127.0.0.1:5173/app. The local API runs in Vite dev and preview. Serving only `dist` omits the booking API.
+
+1. Connect a browser wallet on BSC Testnet (97). The app reads the selected account, chain ID, genesis and public balance. It requests no signatures or transfers. No tBNB is required to prepare a link.
+2. Enter a workshop name, organizer and future start date. Create a booking link for a single 0.005 tBNB seat. Copy the link and open it in a different browser profile on this machine.
+3. Connect the guest wallet. Check the booking details and save the return request. Refresh the organizer page to see the pairing. Closing a link cancels the unpaid reservation.
+
+This is a local pilot. An HTTP-only cookie scopes each browser session for 30 days. Wallet connection is not account authentication. Anyone with an open link can claim it once. The server stores booking details and public SDK requests in `.data/links.sqlite`. The browser writes encrypted request data to IndexedDB and checks that it can be reloaded before sharing the public request. The non-exportable wrapping key lives in the same browser profile. Clearing site data loses access. This does not protect against malicious same-origin code. Registration, durable external backup, merchant access recovery and live settlement are pending. Use test data only.
+
+`npm run test:network` checks two public testnet RPCs. Append `-- <public-address>` to check a deployer balance. See [BNB-TESTNET.md](BNB-TESTNET.md) for the separate local settlement rehearsal.
+
+## Separate walkthrough
+
+The landing page has an interactive story. Go to `/demo` to try the simulated workshop with the separate demo database.
 
 Select **Walkthrough** for an interactive example that leaves all bookings unchanged. The main controls use the local demo database. On a fresh start:
 
@@ -21,7 +33,7 @@ Select **Walkthrough** for an interactive example that leaves all bookings uncha
 
 ## Scope and limits
 
-The React UI and the Vite API use fake identities, random request IDs, a fixed price, a simulated fee reserve and a seven-day window. Both roles share the same unauthenticated local database (`.data/demo.sqlite`). Keep this server on loopback and use only demo data. A conditional SQLite write records one simulated refund per booking. Lost confirmation always models a successful local send; checking it reads the local result. Buyer sync simulates discovery. These operations provide no proof of settlement or confidentiality.
+The `/demo` React UI and `/api/demo` use fake identities, random request IDs, a fixed price, a simulated fee reserve and a seven-day window. Both roles share the same unauthenticated local database (`.data/demo.sqlite`). Keep this server on loopback and use only demo data. A conditional SQLite write records one simulated refund per booking. Lost confirmation always models a successful local send; checking it reads the local result. Buyer sync simulates discovery. These operations provide no proof of settlement or confidentiality.
 
 `server/requests.ts` separately uses the Privacy Pools v2 SDK 1.1.0 parser for offline validation of two shareable request payloads. Tests use synthetic values. The UI does not yet generate SDK requests, store buyer recovery material, connect wallets, relay transfers or discover notes. Verify access to compatible BNB testnet infrastructure and sponsor eligibility before relying on a live demo. Do not use real funds.
 

@@ -6,8 +6,8 @@ test("workshop checkout, interrupted refund and buyer sync", async ({
   if (page.viewportSize()!.width > 900)
     await page.setViewportSize({ width: 1224, height: 622 });
   await page.goto("/");
-  await page.getByRole("link", { name: "Open app" }).first().click();
-  await expect(page).toHaveURL(/\/app$/);
+  await page.getByRole("link", { name: "Try the demo" }).first().click();
+  await expect(page).toHaveURL(/\/demo$/);
   await expect(page.getByText("Local simulation")).toBeVisible();
   await expect(page.getByRole("article").first()).toBeVisible();
   const fresh = page.getByRole("button", { name: "New booking" });
@@ -71,7 +71,7 @@ test("short phone: guided checkout and normal refund stay on the same booking", 
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/app");
+  await page.goto("/demo");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await expect(

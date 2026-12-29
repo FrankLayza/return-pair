@@ -25,18 +25,18 @@ test("the landing story works without motion or booking requests", async ({
   ).toBeTruthy();
   await page.getByRole("link", { name: "Open app" }).last().focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Local simulation")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Workshop links" })).toBeVisible();
   await page.getByRole("link", { name: "Return Pair home" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 
 test("same-page role links update the open app", async ({ page }) => {
-  await page.goto("/app");
+  await page.goto("/demo");
   await expect(page.getByRole("button", { name: "Buyer" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await page.goto("/app#merchant");
+  await page.goto("/demo#merchant");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Workshop bookings",
   );
@@ -55,7 +55,7 @@ test("landing animation pause, media and demo entry", async ({ page }) => {
   await expect(page.locator("video").first()).toHaveJSProperty("paused", true);
   await page.getByRole("button", { name: "Play motion" }).click();
   await page.getByRole("link", { name: "Try the demo" }).click();
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page).toHaveURL(/\/demo$/);
 });
 test("Halo concept has navigable sections and explains wallet availability", async ({
   page,

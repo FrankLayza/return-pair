@@ -13,11 +13,13 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --strictPort",
     "test:rehearsal": "node experiments/rehearsal.test.mjs",
+    "test:network": "node experiments/testnet.ts",
     "test:deposit": "node experiments/deposit-proof.mjs"
   },
   "dependencies": {
     "@0xbow/privacy-pools-v2-sdk": "1.1.0",
     "@fontsource-variable/dm-sans": "^5.2.0",
+    "buffer": "6.0.3",
     "lucide-react": "^0.553.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

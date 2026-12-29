@@ -4,6 +4,12 @@
 
 **Decision: keep live payments disabled.** BNB testnet is reachable. We did not verify a supported Privacy Pools v2 deployment with a usable ASP (deposit screening) and relayer for this chain. This is a finding about publicly discoverable infrastructure. Private or unpublished setups remain possible.
 
+## 29 December 2026: public network and browser checks
+
+`npm run test:network` verified public chain 97 against PublicNode and BNB Chain's testnet endpoint at blocks 151320703 and 151320702. Both reported genesis `0x6d3c66c5357ec91d5c43af47e234a939b22557cbb552dc45bebbceeed90fbe34` and 100,000,000 wei/gas. Multiplying the earlier local deployment gas by that price gives 0.0023700072 tBNB. This is a rough deployment-only estimate, excluding buyer deposits, reserves, ASP and relayer operations. No connected deployer or funded operator was available. No public transaction was submitted.
+
+`/app` and `/book/:id` handle wallet network checks and single-slot SDK request pairing. The organizer and buyer have separate browser storage. Checkout cannot move funds. A funded testnet signer, verified contract manifest, registered identities, screening, relay services and a proven public round trip are still required. The earlier sections below describe separate experiments.
+
 ## 29 December 2026: HTTP relayer rehearsal (current)
 
 `npm run test:rehearsal` now uses [a loopback HTTP adapter](experiments/local-relayer.mjs) in place of the fixed-fee submission below. It requires the same sandbox plus installed `upstream/packages/relayer/relayer` dependencies including ts-node. The SDK calls the pinned upstream quote and relay controllers, validation pipes, EVM services and contract simulation over the two transfer endpoints. Only the local native asset is enabled. Anvil handles EIP-712 signing, transaction signing and nonce assignment. The harness supplies local configuration, HTTP routing and signature verification. The full Nest application, discovery, production signer and stuck-nonce handling remain untested.

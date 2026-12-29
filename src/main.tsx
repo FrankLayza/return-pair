@@ -25,6 +25,7 @@ import "@fontsource-variable/dm-sans";
 import "./index.css";
 import { Landing, Brand } from "./Landing";
 import "./style.css";
+import { Workshops } from "./Workshops";
 
 const names = ["Bob", "Alice"];
 const short = (id: string) => id.slice(0, 8).toUpperCase();
@@ -709,10 +710,11 @@ function App() {
     </div>
   );
 }
-const inApp = /^\/app\/?$/.test(location.pathname);
+const demo = /^\/demo\/?$/.test(location.pathname);
+const inApp = /^\/(app|book)(\/|$)/.test(location.pathname);
 const halo = location.pathname.replace(/\/$/, "") === "/halo";
 if (halo) document.title = "USD Halo | Design preview";
 if (inApp) document.title = "Return Pair | Workshop checkout";
 createRoot(document.getElementById("root")!).render(
-  inApp ? <App /> : <Landing halo={halo} />,
+  inApp ? <Workshops /> : demo ? <App /> : <Landing halo={halo} />,
 );

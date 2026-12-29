@@ -1,0 +1,68 @@
+.workspace {
+  --ink:#25213b; --muted:#5c5970; --edge:#d9d8e1; --action:#50369d; --paper:#f9f9fc;
+  background:var(--paper); min-height:100svh; color:var(--ink); line-height:1.5;
+}
+.workspace header, .rp-heading, .rp-row, .rp-stub, .rp-pass-top, .workspace dl div {
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.workspace header { background:white; border-bottom:1px solid var(--edge); padding:16px max(5vw,calc((100vw - 1184px)/2)) }
+.workspace button,.rp-actions a {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:.925rem;font-weight:600}
+.workspace button:disabled {cursor:progress;opacity:.7}
+.workspace .rp-wallet,.workspace .rp-action {background:var(--ink);color:white;padding:10px 18px;border-radius:10px}
+.workspace button:hover:enabled,.rp-actions a:hover {color:var(--action)}
+.workspace :is(.rp-wallet,.rp-action):hover:enabled {background:var(--action);color:white}
+.workspace main {max-width:1056px;margin:auto;padding:clamp(28px,5vw,64px) 24px 96px}
+.workspace h1 {font-size:clamp(2rem,4vw,3.25rem);line-height:1.12;letter-spacing:-.04em;margin-bottom:10px}
+.workspace h2 {font-size:1.6rem;line-height:1.22;letter-spacing:-.03em}
+.workspace p {color:var(--muted);max-width:68ch;text-wrap:pretty}
+.rp-notice,.rp-terms,.rp-time,.rp-actions {display:flex;gap:12px}
+.rp-notice {background:#eeedf8;border-radius:10px;padding:16px 20px;margin:24px 0 36px;font-size:.9375rem}
+.rp-notice svg,.rp-terms svg {flex:none;margin-top:2px}
+.workspace [role=alert]:not(:empty), .workspace [role=status]:not(:empty) {margin:0 0 20px;font-weight:600}
+.workspace [role=alert],.workspace .rp-danger {color:#983025}
+.rp-layout {display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,7vw,96px);align-items:start}
+.rp-layout > * {min-width:0}
+.workspace label {display:block;font-size:.9375rem;font-weight:600;margin-top:20px}
+.workspace input {display:block;background:white;width:100%;max-width:100%;min-width:0;border:1px solid #8a8698;border-radius:8px;font-size:1rem;padding:12px 14px;margin-top:6px;font-weight:400;color:var(--ink)}
+.workspace input::placeholder {color:#696577}
+.workspace .rp-action {width:100%;margin-top:24px;min-height:52px;justify-content:space-between;padding-inline:22px;font-size:1rem}
+.rp-pass {background:#dcd8f5;color:#272042;border-radius:16px;overflow:hidden;overflow-wrap:anywhere}
+.rp-pass-top {padding:24px 28px;justify-content:start;font-size:.9375rem;font-weight:600;gap:8px}
+.rp-pass-top span {margin-left:auto}
+.rp-pass h2 {font-size:clamp(1.8rem,3vw,2.5rem);margin:32px 28px 6px;line-height:1.08}
+.rp-pass p {margin-inline:28px;color:#4c4468}
+.rp-time {margin-block:26px;align-items:center;gap:8px}
+.rp-stub {position:relative;padding:20px 28px;border-top:1px dashed #79738e;font-variant-numeric:tabular-nums}
+.rp-stub::before,.rp-stub::after {content:'';position:absolute;top:-12px;left:-12px;height:24px;width:24px;border-radius:50%;background:var(--paper)}
+.rp-stub::after {left:auto;right:-12px}
+.rp-stub strong {font-size:1.4rem;letter-spacing:-.025em}
+.rp-terms {margin-block:24px;font-size:.925rem}
+.rp-terms p,.workspace section>p {margin-top:8px}
+.workspace section:not(.rp-detail) {margin-top:52px;border-top:1px solid var(--edge);padding-top:32px}
+.workspace #rp-records {scroll-margin-top:36px}
+.rp-row {padding:20px 0;border-bottom:1px solid var(--edge);overflow-wrap:anywhere;flex-wrap:wrap}
+.rp-row h3 {font-size:1.15rem}
+.rp-actions {flex-wrap:wrap;gap:8px 18px;color:#493780}
+.rp-detail dl {margin-top:16px}
+.rp-detail dl div {padding-block:14px;border-bottom:1px solid var(--edge)}
+.rp-detail dd {font-weight:600}
+@media(max-width:740px) {
+  .workspace main {padding-inline:18px}
+  .workspace header {gap:6px;padding:12px 14px}
+  .workspace header .wordmark {font-size:1.05rem;gap:6px}
+  .workspace header .wordmark svg {width:22px}
+  .workspace .rp-wallet {padding:8px 10px;font-size:.85rem}
+  .rp-layout {grid-template-columns:minmax(0,1fr);gap:28px}
+  .rp-heading {align-items:start;flex-wrap:wrap;gap:4px}
+  .rp-notice {padding:14px;margin:12px 0 24px}
+  .rp-pass h2 {margin-top:16px}
+  .rp-stub strong {font-size:1.17rem}
+  .workspace section:not(.rp-detail) {margin-top:12px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .workspace button {transition:background-color .18s,color .18s,transform .12s}
+  .workspace button:active:enabled {transform:scale(.98)}
+  .rp-row:first-of-type {animation:link-in .24s ease-out}
+  @keyframes link-in {from {transform:translateY(6px);opacity:.55}}
+}
+@media(prefers-reduced-motion:reduce) {.workspace * {transition:none}}

@@ -343,7 +343,7 @@ export function Landing({ halo = false }: { halo?: boolean }) {
                 </button>
               ) : (
                 <div className="flex items-center gap-6 flex-wrap">
-                  <a className="pill md:text-lg" href="/app">
+                  <a className="pill md:text-lg" href="/demo">
                     Try the demo <Circle />
                   </a>
                   <a
@@ -453,8 +453,8 @@ export function Landing({ halo = false }: { halo?: boolean }) {
                 : "Start as Bob. Pay for one seat, switch to the studio to cancel it, then come back as Bob to check the refund."}
             </p>
             {!halo && (
-              <a href="/app" className="pill mt-7">
-                Open app <Circle />
+              <a href="/demo" className="pill mt-7">
+                Open walkthrough <Circle />
               </a>
             )}
           </div>
@@ -471,7 +471,7 @@ export function Landing({ halo = false }: { halo?: boolean }) {
               </p>
               <a
                 className="inline-flex items-center gap-3 group font-medium"
-                href={halo ? "#rewards" : "/app"}
+                href={halo ? "#rewards" : "/demo"}
               >
                 <span className="w-9 h-9 rounded-full bg-white/80 backdrop-blur flex items-center justify-center group-hover:bg-white transition-colors duration-200">
                   <ArrowRight size={16} />

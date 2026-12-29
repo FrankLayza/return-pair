@@ -11,7 +11,7 @@ export default defineConfig({
     { name: "mobile", use: { viewport: { width: 375, height: 812 } } },
   ],
   webServer: {
-    command: "npm run dev -- --port 5197",
+    command: process.env.RETURN_PAIR_PREVIEW ? "npm run preview -- --port 5197" : "npm run dev -- --port 5197",
     url: "http://127.0.0.1:5197",
     env: { RETURN_PAIR_TEST: "1" },
   },
