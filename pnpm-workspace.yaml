@@ -1,0 +1,4 @@
+allowBuilds:
+  blake-hash: false
+  esbuild: true
+  fsevents: false

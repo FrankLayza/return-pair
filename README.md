@@ -4,7 +4,7 @@ Create one workshop link per guest and pair private payment and return requests 
 
 ## Run locally
 
-Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Open http://127.0.0.1:5173/app. The local API runs in Vite dev and preview. Serving only `dist` omits the booking API.
+Use Node 24 and pnpm 12.28.0 (pinned in `package.json`). Run `pnpm install --frozen-lockfile`, then `pnpm run dev`. Open http://127.0.0.1:5173/app. The local API runs in Vite dev and preview. Serving only `dist` omits the booking API.
 
 1. Connect a browser wallet on BSC Testnet (97). The app reads the selected account, chain ID, genesis and public balance. It requests no signatures or transfers. No tBNB is required to prepare a link.
 2. Enter a workshop name, organizer and future start date. Create a booking link for a single 0.005 tBNB seat. Copy the link and open it in a different browser profile on this machine.
@@ -12,7 +12,7 @@ Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Open http://127.0.0.1:517
 
 This is a local pilot. An HTTP-only cookie scopes each browser session for 30 days. Wallet connection is not account authentication. Anyone with an open link can claim it once. The server stores booking details and public SDK requests in `.data/links.sqlite`. The browser writes encrypted request data to IndexedDB and checks that it can be reloaded before sharing the public request. The non-exportable wrapping key lives in the same browser profile. Clearing site data loses access. This does not protect against malicious same-origin code. Registration, durable external backup, merchant access recovery and live settlement are pending. Use test data only.
 
-`npm run test:network` checks two public testnet RPCs. Append `-- <public-address>` to check a deployer balance. See [BNB-TESTNET.md](BNB-TESTNET.md) for the separate local settlement rehearsal.
+`pnpm run test:network` checks two public testnet RPCs. Append `<public-address>` to check a deployer balance. See [BNB-TESTNET.md](BNB-TESTNET.md) for the separate local settlement rehearsal.
 
 ## Separate walkthrough
 
@@ -27,9 +27,9 @@ Select **Walkthrough** for an interactive example that leaves all bookings uncha
 
 ## Verification
 
-- `npm test` runs Node tests against temporary SQLite stores and offline SDK fixtures.
-- `npm run test:browser` uses Microsoft Edge at desktop and mobile viewport sizes with a separate in-memory store on port 5197.
-- `npm run build` type-checks the whole project and builds the web client. `npm run preview` serves the build with the local API.
+- `pnpm test` runs Node tests against temporary SQLite stores and offline SDK fixtures.
+- `pnpm run test:browser` uses Microsoft Edge at desktop and mobile viewport sizes with a separate in-memory store on port 5197.
+- `pnpm run build` type-checks the whole project and builds the web client. `pnpm run preview` serves the build with the local API.
 
 ## Scope and limits
 
