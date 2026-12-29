@@ -3,13 +3,20 @@ import { rehearsal } from './rehearsal.mjs';
 
 try {
   let checked = false, lostResponse = false;
+  const lifecycle = [];
   const result = await rehearsal({
+    onBuyerExit(stage, pid) {
+      assert.ok(Number.isInteger(pid) && pid !== process.pid);
+      lifecycle.push(stage);
+    },
     async submitRefund(submit, payload) {
+      lifecycle.push('refund');
       await submit(payload);
       lostResponse = true;
       throw Error('Submission response lost');
     },
     async beforeRefund({ submit, payload, getBlock, checkFunds }) {
+      assert.deepEqual(lifecycle, ['checkout'], 'Buyer must exit before refund');
       const block = await getBlock();
       const c = payload.signedFeeCommitment;
       const withQuote = change => ({ ...payload, signedFeeCommitment: { ...c, ...change } });
@@ -20,6 +27,8 @@ try {
       checked = true;
     },
   });
+  assert.deepEqual(lifecycle, ['checkout', 'refund', 'recovery']);
+  console.log('PASS: checkout process exited before refund; fresh buyer process restored the encrypted checkout.');
   assert.ok(lostResponse && result.reconciled, 'Did not reconcile the lost refund response');
   assert.equal(result.operatorTransactions, 3);
   console.log('PASS: located the refund without the returned hash, with exactly three operator transactions.');

@@ -12,9 +12,15 @@ The upstream transfer processor is the operator account calling `PoolVault.trans
 
 The pinned version budgets 850,000 gas for either shape. With its default flat fee the two-input refund cost 1,034,848,914,400,430 wei against a quote of 875,675,662,721,000 wei in one run. The local harness sets `flat_fee_amount` to 200,000,000,000,000 wei for every transfer, including smaller ones, and checks measured cost coverage. This overcharges smaller transfers relative to gas cost and is specific to the fixture. Re-evaluate shape-aware pricing before public use.
 
-Recovery test: discard the SDK submission result, watch the local vault from the pre-submission block for up to 15 seconds, and require matching inputs, outputs, operator, asset, value and a successful receipt in the matching block. Missing evidence stays unresolved and never causes a second submission. This is an in-process test, without public-chain finality or durable recovery across restarts. Keep live checkout disabled.
+Recovery test: discard the SDK submission result, watch the local vault from the pre-submission block for up to 15 seconds, and require matching inputs, outputs, operator, asset, value and a successful receipt in the matching block. Missing evidence stays unresolved and never causes a second submission. The merchant reconciles in the running process. Public-chain finality and merchant restart recovery remain open.
 
-## 29 December 2026: connected local payment and refund
+### Buyer restart and encrypted recovery
+
+The [buyer process](experiments/buyer.mjs) creates a single-checkout snapshot of the generated local SDK identity, request storage and original pair. [Recovery storage](experiments/buyer-recovery.mjs) seals the snapshot with AES-256-GCM and a random 32-byte unlock code, binding the chain, vault, owner and order. The buyer flushes and reloads it, checks the restored request and checks the merchant acknowledgement before paying. The merchant receives the shareable request. The runner waits for the checkout process to exit before issuing the 0.005 refund. A fresh buyer process reads the snapshot, fetches the receipt, discovers the refund and spends 0.0038 through the relayer. The merchant verifies that payment independently.
+
+`npm test` covers an absent, truncated, altered or misdirected snapshot, an incorrect unlock code and accidental overwrite. `npm run test:rehearsal` checks process exit order, the real proof and the resulting balances. Both use disposable data. The runner hosts the merchant and controls the test unlock code and checkout reference. It passes them via IPC, removes the temporary file on normal teardown and does not simulate a separate trust boundary. The snapshot is for discovery only; it is not an up-to-date balance or record of spent notes. The buyer still receives the transaction hash and tree data from the runner. Browser storage, user-controlled backup, loss of the runner or device, independent chain indexing and public settlement remain unverified. Keep live checkout disabled.
+
+## 29 December 2026: connected local payment and refund (earlier fixed-fee run)
 
 **Local result:** A buyer spent a recovered refund in a third verified transfer. The [rehearsal](experiments/rehearsal.mjs) runs on an unforked, disposable Anvil node with chain ID 97. Public BSC testnet settlement, sponsor eligibility and the live application remain unverified.
 

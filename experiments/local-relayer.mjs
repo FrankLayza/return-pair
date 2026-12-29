@@ -105,24 +105,29 @@ export async function withRelayer(pool, run) {
   });
   await new Promise((ok, fail) => server.once('error', fail).listen(0, host, ok));
   try {
-    const info = { name: 'Local EVM relayer', url: `http://${host}:${server.address().port}`, status: 'active',
-      chainType: 'evm', chainId: 97, address: pool.operator, processorAddress: pool.operator };
-    const sdk = new RelayerInteractor({ addressSchema: AddressSchema, relayers: [info],
-      httpClient: new HTTPClient({ timeout: 30000, retryAttempts: 0 }) });
-    return await run({ ...pool,
-      async quote(inputs, outputs) {
-        const result = await sdk.getTransferQuote(info, { asset: NATIVE_ASSET_ADDRESS, commit: true, inputs, outputs });
-        const c = result.feeCommitment;
-        if (!viem.isAddressEqual(c.asset, NATIVE_ASSET_ADDRESS) || c.expiration <= Date.now() ||
-            BigInt(c.feeAmount) <= 0n || c.feeAmount !== result.feeAmount || !await verify(pool, c)) {
-          throw Error('Invalid local transfer quote');
-        }
-        console.log(`Signed ${inputs}x${outputs} quote: ${c.feeAmount} wei at ${result.gasPrice} wei/gas.`);
-        return c;
-      },
-      submit: payload => sdk.relayTransfer(info, payload),
-    });
+    return await run(transferClient(pool, `http://${host}:${server.address().port}`));
   } finally {
     await new Promise(ok => { server.close(ok); server.closeIdleConnections(); });
   }
+}
+
+export function transferClient(pool, relayUrl) {
+  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(relayUrl) || pool.chainId !== 97) throw Error('Expected local relayer');
+  const info = { name: 'Local EVM relayer', url: relayUrl, status: 'active',
+    chainType: 'evm', chainId: 97, address: pool.operator, processorAddress: pool.operator };
+  const sdk = new RelayerInteractor({ addressSchema: AddressSchema, relayers: [info],
+    httpClient: new HTTPClient({ timeout: 30000, retryAttempts: 0 }) });
+  return { ...pool, relayUrl,
+    async quote(inputs, outputs) {
+      const result = await sdk.getTransferQuote(info, { asset: NATIVE_ASSET_ADDRESS, commit: true, inputs, outputs });
+      const c = result.feeCommitment;
+      if (!viem.isAddressEqual(c.asset, NATIVE_ASSET_ADDRESS) || c.expiration <= Date.now() ||
+          BigInt(c.feeAmount) <= 0n || c.feeAmount !== result.feeAmount || !await verify(pool, c)) {
+        throw Error('Invalid local transfer quote');
+      }
+      console.log(`Signed ${inputs}x${outputs} quote: ${c.feeAmount} wei at ${result.gasPrice} wei/gas.`);
+      return c;
+    },
+    submit: payload => sdk.relayTransfer(info, payload),
+  };
 }

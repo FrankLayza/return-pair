@@ -42,15 +42,34 @@ function link({ object, linkReferences }, libs) {
   return `0x${code}`;
 }
 
-export async function withLocalPool(run) {
-  const { startEvmMockAsp } = await import(pathToFileURL(join(aspDir, 'dist/evm.js')));
-  const port = await freePort();
-  const rpcUrl = `http://${host}:${port}`;
+export function localAccess(rpcUrl) {
+  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(rpcUrl)) throw Error('Expected local RPC');
   const chain = viem.defineChain({ id: chainId, name: 'Anvil rehearsal',
     nativeCurrency: { name: 'Local', symbol: 'LOCAL', decimals: 18 }, rpcUrls: { default: { http: [rpcUrl] } } });
   const config = { chain, transport: http(rpcUrl, { retryCount: 0 }), cacheTime: 0, pollingInterval: 60 };
   const client = viem.createPublicClient(config);
   const wallet = viem.createWalletClient(config);
+  async function confirm(hash) {
+    const receipt = await client.waitForTransactionReceipt({ hash, timeout: 15000 });
+    if (receipt.status !== 'success') throw Error(`Reverted at local block ${receipt.blockNumber}`);
+    return receipt;
+  }
+  const read = (contract, functionName, args = []) => client.readContract({ ...contract, functionName, args });
+  const write = async (contract, functionName, args, account, value = 0n) => {
+    const { request } = await client.simulateContract({ ...contract, account, functionName, args, value });
+    return confirm(await wallet.writeContract({ ...request, gas: 8000000n }));
+  };
+  const events = (receipt, contract, eventName) => viem.parseEventLogs({ abi: contract.abi, eventName,
+    logs: receipt.logs.filter(log => viem.isAddressEqual(contract.address, log.address)), strict: true }).map(log => log.args);
+  return { client, wallet, confirm, read, write, events };
+}
+
+export async function withLocalPool(run) {
+  const { startEvmMockAsp } = await import(pathToFileURL(join(aspDir, 'dist/evm.js')));
+  const port = await freePort();
+  const rpcUrl = `http://${host}:${port}`;
+  const access = localAccess(rpcUrl);
+  const { client, wallet, confirm } = access;
   const exe = join(base, 'tools/node_modules/@foundry-rs/anvil-win32-amd64/bin/anvil.exe');
   const proc = spawn(exe, ['--quiet', '--host', host, '--port', String(port), '--chain-id', '97', '--accounts', '7'],
     { stdio: 'ignore', windowsHide: true });
@@ -68,13 +87,9 @@ export async function withLocalPool(run) {
     if (proc.exitCode !== null || await client.getChainId() !== chainId || info.forkConfig?.forkUrl ||
         await client.getBlockNumber() !== 0n) throw Error('Expected fresh, unforked Anvil chain 97');
     const [admin, postman, buyer, merchant, operator, collector] = await wallet.getAddresses();
+    const write = (contract, name, args, account = admin, value) => access.write(contract, name, args, account, value);
     let deploymentGas = 0n;
     const libs = {};
-    async function confirm(hash) {
-      const receipt = await client.waitForTransactionReceipt({ hash, timeout: 15000 });
-      if (receipt.status !== 'success') throw Error(`Reverted at local block ${receipt.blockNumber}`);
-      return receipt;
-    }
     async function deploy(name, args = [], folder) {
       const { abi, bytecode } = await artifact(name, folder);
       // The upstream via-IR test build exceeds EIP-170 for Poseidon. Use the
@@ -90,13 +105,6 @@ export async function withLocalPool(run) {
       deploymentGas += receipt.gasUsed;
       return { abi, address };
     }
-    const read = (contract, functionName, args = []) => client.readContract({ ...contract, functionName, args });
-    const write = async (contract, functionName, args, account = admin, value = 0n) => {
-      const { request } = await client.simulateContract({ ...contract, account, functionName, args, value });
-      return confirm(await wallet.writeContract({ ...request, gas: 8000000n }));
-    };
-    const events = (receipt, contract, eventName) => viem.parseEventLogs({ abi: contract.abi, eventName,
-      logs: receipt.logs.filter(log => viem.isAddressEqual(contract.address, log.address)), strict: true }).map(log => log.args);
     for (const name of ['PoseidonT3', 'PoseidonT4', 'LeanIMT']) libs[name] = (await deploy(name)).address;
     const router = await deploy('AccessRouter', [admin, admin, [], admin, [admin], [admin], admin, postman]);
     async function proxy(name, args) {
@@ -125,8 +133,8 @@ export async function withLocalPool(run) {
     asp = await startEvmMockAsp({ host, port: 0, rpcUrl, chainId, aspRegistryAddress: registry.address,
       entrypointAddress: entry.address, signer: { kind: 'impersonate', address: postman } });
     console.log(`Local chain 97: deployment and configuration ${deploymentGas} gas, mock ASP started.`);
-    return await run({ chainId, rpcUrl, confirm, client, wallet, admin, buyer, merchant, operator, collector, asp,
-      vault, registry, keystore, entry, events, read, write, relay });
+    return await run({ ...access, chainId, rpcUrl, admin, buyer, merchant, operator, collector, asp,
+      vault, registry, keystore, entry, write, relay });
   } finally {
     try { await asp?.stop(); } finally { close(); process.off('exit', close); }
   }
