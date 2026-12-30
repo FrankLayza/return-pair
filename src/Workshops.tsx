@@ -12,8 +12,10 @@ import {
   type Connection,
   type Intent,
   type Profile,
+  type Role,
 } from './Wallet';
 import './workshops.css';
+import { Welcome } from './Welcome';
 
 type Link = {
   id: string;
@@ -26,8 +28,9 @@ type Link = {
 };
 const linkPath = (id: string) => '/book/' + id;
 const buyer = location.pathname.startsWith('/book/');
-const historyPage = /^\/app\/bookings\/?$/.test(location.pathname);
-const role = buyer || historyPage ? 'customer' : 'merchant';
+const entry = /^\/app\/?$/.test(location.pathname);
+const bookings = /^\/app\/bookings\/?$/.test(location.pathname);
+
 const id = location.pathname.split('/')[2];
 const dateLabel = (time: number) =>
   time
@@ -63,6 +66,9 @@ function Terms() {
 export function Workshops() {
   const [wallet, setWallet] = useState<Connection>();
   const [session, setSession] = useState<Profile>();
+  const [selected, setSelected] = useState<Role>('customer');
+  const role = entry ? session?.role ?? selected : buyer || bookings ? 'customer' : 'merchant';
+  const historyPage = !buyer && role === 'customer';
   const profile = session?.role === role ? session : undefined;
   const [intent, setIntent] = useState<Intent>();
   const [links, setLinks] = useState<Link[]>([]);
@@ -111,17 +117,22 @@ export function Workshops() {
     const account: Profile | null = await api('profile');
     const rows = buyer
       ? [await api('view', { id })]
-      : account?.role === role
-        ? await api(historyPage ? 'bookings' : 'list', { address: account.address })
+      : account && (entry || account.role === role)
+        ? await api(account.role === 'customer' ? 'bookings' : 'list', { address: account.address })
         : [];
     if (version !== generation.current) return;
     if (wallet && account && account.address !== wallet.account) setWallet(undefined);
     setSession(account ?? undefined);
     setLinks(rows);
   }
-  async function logout() {
-    await api('logout');
-    clearAccount();
+  async function logout(keepSession = false) {
+    if (!keepSession) await api('logout');
+    if (keepSession) setWallet(undefined);
+    else clearAccount();
+    if (wallet?.disconnect) {
+      try { await wallet.disconnect(); }
+      catch { setError('Check your mobile wallet and disconnect Return Pair there.'); }
+    }
   }
   useEffect(() => {
     void perform('Loading', load);
@@ -180,6 +191,30 @@ export function Workshops() {
     }
     requestAnimationFrame(() => document.getElementById('rp-records')?.focus());
   }
+  useEffect(() => {
+    document.title = `Return Pair | ${entry && !session ? 'Choose account' : buyer ? 'Workshop checkout' : historyPage ? 'My bookings' : 'Workshop links'}`;
+  }, [session, historyPage]);
+  const dialog = intent && (
+        <WalletDialog
+          role={role}
+          intent={intent}
+          wallet={wallet}
+          profile={profile}
+          onConnect={setWallet}
+          onClose={() => setIntent(undefined)}
+          onDisconnect={() => logout(!!session && !profile)}
+          onVerified={(account) => {
+            setSession(account);
+            void perform('Loading', load);
+          }}
+        />
+      );
+  if (entry && !session) return (
+    <Welcome busy={!!busy} error={error} retry={() => perform('Refreshing', load)}
+      choose={(next, mode) => { setSelected(next); open(mode); }}>
+      {dialog}
+    </Welcome>
+  );
   return (
     <div className="booking-app">
       <a className="skip" href="#work">
@@ -196,21 +231,7 @@ export function Workshops() {
           {wallet ? short(wallet.account) : 'Connect wallet'}
         </button>
       </header>
-      {intent && (
-        <WalletDialog
-          role={role}
-          intent={intent}
-          wallet={wallet}
-          profile={profile}
-          onConnect={setWallet}
-          onClose={() => setIntent(undefined)}
-          onDisconnect={session && !profile ? async () => setWallet(undefined) : logout}
-          onVerified={(account) => {
-            setSession(account);
-            void perform('Loading', load);
-          }}
-        />
-      )}
+      {dialog}
       <main id="work">
         <div className="rp-heading">
           <div>
@@ -253,7 +274,7 @@ export function Workshops() {
             </p>
           </div>
           <div className="rp-account-actions">
-            <a href={historyPage ? '/app' : '/app/bookings'}>
+            <a href={historyPage ? '/app/merchant' : '/app/bookings'}>
               {historyPage ? 'Merchant workspace' : 'My bookings'}
             </a>
             {profile ? (

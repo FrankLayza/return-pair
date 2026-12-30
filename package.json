@@ -26,7 +26,10 @@
   },
   "dependencies": {
     "@0xbow/privacy-pools-v2-sdk": "1.1.0",
+    "@ethersproject/sha2": "5.8.0",
     "@fontsource-variable/dm-sans": "^5.2.0",
+    "@reown/appkit": "2.0.0",
+    "@reown/appkit-adapter-ethers": "2.0.0",
     "buffer": "6.0.3",
     "ethers": "6.13.5",
     "lucide-react": "^0.553.0",

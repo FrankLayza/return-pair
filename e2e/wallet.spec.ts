@@ -56,7 +56,7 @@ test('choose a wallet, approve testnet switching and disconnect without losing t
       }
     });
   }, genesis);
-  await page.goto('/app');
+  await page.goto('/app/merchant');
   await page.getByLabel('Workshop name').fill('Landscape printmaking');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const calls = () => page.evaluate(() => window.calls);
@@ -126,4 +126,14 @@ test('customer signup can be cancelled while a wallet is pending without signing
   await page.evaluate(() => window.dispatchEvent(new Event('resume')));
   expect(await page.evaluate(() => window.calls)).not.toContain('personal_sign');
   await expect(page.getByRole('button', { name: 'Connect wallet' })).toBeVisible();
+});
+
+ test('remote wallet option keeps local sign-up available when Reown is unconfigured', async ({page}) => {
+  await page.goto('/app');
+  await page.getByRole('button', {name:'Sign up as merchant'}).click();
+  const option = page.getByRole('button', {name:/WalletConnect/});
+  await expect(option).toBeVisible();
+  if (await option.isDisabled()) await expect(page.getByText(/QR pairing is unavailable/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button',{name:'Sign up as merchant'})).toBeFocused();
 });

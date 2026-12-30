@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-async function connect(page: Page, role: 'merchant' | 'customer') {
+async function installWallet(page: Page) {
   const wallet = Wallet.createRandom();
   await page.exposeFunction('signLogin', (hex: string) => wallet.signMessage(getBytes(hex)));
   await page.addInitScript((address) => {
@@ -27,6 +27,10 @@ async function connect(page: Page, role: 'merchant' | 'customer') {
       },
     });
   }, wallet.address);
+}
+
+async function connect(page: Page, role: 'merchant' | 'customer') {
+  await installWallet(page);
   await page.reload();
   await page.getByRole('button', { name: 'Connect wallet' }).click();
   await page.getByRole('button', { name: 'Browser wallet' }).click();
@@ -42,7 +46,7 @@ test('organizer creates a link, separate browser prepares a private return, orga
   browser,
 }, info) => {
   test.setTimeout(90000);
-  await page.goto('/app');
+  await page.goto('/app/merchant');
   await expect(page.getByRole('heading', { name: 'Workshop links' })).toBeVisible({ timeout: 5000 });
   await page.getByRole('button', { name: 'Connect wallet' }).focus();
   await page.keyboard.press('Enter');
@@ -105,3 +109,25 @@ test('organizer creates a link, separate browser prepares a private return, orga
   await expect(guest.getByText('Booking closed')).toBeVisible();
   await guest.close();
 });
+
+for (const role of ['customer', 'merchant'] as const) {
+  test(`Open app signs up a ${role}, resumes their workspace and supports returning sign-in`, async ({ page }) => {
+    await installWallet(page);
+    await page.goto('/app');
+    const heading = page.getByRole('heading', { level: 1, name: role === 'merchant' ? 'Workshop links' : 'My bookings' });
+    await expect(heading).toHaveCount(0);
+    for (const action of ['Sign up', 'Sign in']) {
+      if (action === 'Sign in') await page.getByRole('button', { name: action, exact: true }).click();
+      await page.getByRole('button', { name: `${action} as ${role}` }).click();
+      await page.getByRole('button', { name: 'Browser wallet' }).click();
+      await expect(heading).toHaveCount(0);
+      await page.getByRole('button', { name: 'Sign message' }).click();
+      await expect(heading).toBeVisible();
+      await expect(page.getByRole('button', { name: /0x/ })).toBeVisible();
+      await page.reload();
+      await expect(heading).toBeVisible();
+      await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    }
+  });
+}

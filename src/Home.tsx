@@ -20,7 +20,7 @@ export function Home() {
           <h1>Private payments.<br />Offline refunds.</h1>
           <p>Give every workshop booking a way back. Pair a return request at checkout so you can refund a guest even after they close the tab.</p>
           <div className="pair-choices">
-            <a className="pair-ink" href="/app">Create a booking link <ActionArrow /></a>
+            <a className="pair-ink" href="/app/merchant">Create a booking link <ActionArrow /></a>
             <a className="pair-watch" href="/demo"><Play size={16} aria-hidden />Try the demo</a>
           </div>
           <small><ShieldCheck size={17} aria-hidden />Testnet preview. Payments are paused.</small>

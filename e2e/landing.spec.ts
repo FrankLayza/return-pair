@@ -25,7 +25,21 @@ test("the landing story works without motion or booking requests", async ({
   ).toBeTruthy();
   await page.getByRole("link", { name: "Open app" }).last().focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Workshop links" })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible({timeout:2500});
+  await expect(page.getByLabel('Workshop name')).toHaveCount(0);
+  for (const role of ['customer', 'merchant']) {
+    const trigger = page.getByRole('button', { name: `Sign up as ${role}` });
+    await expect(trigger).toBeInViewport();
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: `Sign up as ${role}` })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  }
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in as customer' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sign in as customer' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByRole("link", { name: "Return Pair home" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
@@ -88,7 +102,7 @@ test('a reduced-motion visit can open the organizer directly from the hero', asy
   await expect(entry).toBeInViewport();
   await expect(page.locator('video').first()).toHaveJSProperty('paused', true);
   await entry.click();
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page).toHaveURL(/\/app\/merchant$/);
   const pass = page.getByRole('article', { name: 'Workshop ticket' });
   await page.getByLabel('Workshop name').fill('Printmaking in the park');
   await expect(pass).toContainText('Printmaking in the park');

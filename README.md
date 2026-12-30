@@ -6,9 +6,17 @@ Create one workshop link per guest and pair private payment and return requests 
 
 Use Node 24 and pnpm 12.28.0 (pinned in `package.json`). Run `pnpm install --frozen-lockfile`, then `pnpm run dev`. Open http://127.0.0.1:5173/app. The local API runs in Vite dev and preview. Serving only `dist` omits the booking API.
 
-1. At `/app`, select **Sign up as merchant**. Choose an installed wallet, approve BSC Testnet (97) if prompted, then review and sign the account message. Returning merchants can select **Sign in**. **Connect wallet** alone checks the account, chain, genesis and public balance. No tBNB is needed.
+1. Use **Open app** (`/app`) to choose **Sign up as customer** or **Sign up as merchant**. The **Sign in** button switches both tickets to returning accounts. A valid session resumes the matching workspace. The landing page’s **Create a booking link** action opens `/app/merchant` directly for drafting. For a new organizer, select **Sign up as merchant**. Choose an installed wallet, approve BSC Testnet (97) if prompted, then review and sign the account message. Returning merchants can select **Sign in**. **Connect wallet** alone checks the account, chain, genesis and public balance. No tBNB is needed.
 2. Name the workshop and studio, choose a future date and create a link for one 0.005 tBNB seat. Share it privately. For a local test, use another browser profile on this computer and a different wallet address.
 3. Customers can inspect the ticket before choosing **Sign up as customer** or **Sign in**. Save the return request separately to claim the seat. Revisit it under **My bookings** (`/app/bookings`). Merchants can refresh their links to see the pairing and close an unpaid reservation.
+
+### WalletConnect with Reown AppKit
+
+Create a Return Pair project in the [Reown dashboard](https://dashboard.reown.com/), restrict it to the app origins and set `VITE_REOWN_PROJECT_ID` to its public 32-character project ID before starting Vite or building. Restart the dev server after changes. Vite embeds this public value in the browser. Never supply a wallet key or a server credential. Without an ID the WalletConnect option is disabled and browser wallets work locally.
+
+Select **WalletConnect** to load AppKit and its ethers adapter. Use the QR code from a desktop or select a wallet on the same phone. Approve BSC Testnet (97), return to the original browser and select **Sign message**. If the phone stays in the browser, reopen the wallet to approve. The local app runs on loopback, so a phone cannot open the computer's localhost URL. Use a desktop browser plus a phone for a cross-device scan. WalletConnect moves wallet requests; the browser still holds the private booking material. A connection alone never signs into Return Pair.
+
+Reown handles wallet discovery and relay traffic. AppKit analytics, social login and purchase features are disabled. PublicNode supplies chain reads. Review [Reown terms](https://reown.com/terms-of-service) before launch. The project disables the AppKit version-check postinstall script and pins matching SDK and adapter versions.
 
 ### Accounts and privacy
 

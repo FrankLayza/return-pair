@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronRight, LogOut, RefreshCw, Wallet, X } from 'lucide-react';
-import { type Provider, walletInfo } from './testnet';
+import { ArrowRight, ChevronRight, LogOut, RefreshCw, QrCode, Wallet, X } from 'lucide-react';
+import { type Provider, walletInfo, isTestnet } from './testnet';
 
 export type Role = 'merchant' | 'customer';
 export type Profile = { role: Role; address: string };
-type Choice = { name: string; provider: Provider };
+const projectId = import.meta.env.VITE_REOWN_PROJECT_ID?.trim();
+const canPair = !!projectId && /^[a-f0-9]{32}$/i.test(projectId);
+type Choice = { name: string; provider: Provider; disconnect?: () => Promise<void> };
 export type Connection = Choice & Awaited<ReturnType<typeof walletInfo>>;
 export type Intent = 'signup' | 'signin' | 'connect';
 export class Notice extends Error {}
@@ -61,7 +63,7 @@ export async function checkWallet(wallet: Connection) {
   if (
     !Array.isArray(accounts) ||
     accounts[0]?.toLowerCase() !== wallet.account ||
-    (await wallet.provider.request({ method: 'eth_chainId' })) !== '0x61'
+    !isTestnet(await wallet.provider.request({ method: 'eth_chainId' }))
   )
     throw new Notice('Wallet changed. Connect again.');
 }
@@ -87,8 +89,10 @@ export function WalletDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const active = useRef(true);
+  const pairing = useRef<AbortController | undefined>(undefined);
   const pending = useRef(false);
   const { choices, refresh } = useChoices();
+  const opener = useRef<HTMLElement | null>(null);
   const [wrong, setWrong] = useState<Choice>();
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
@@ -104,15 +108,19 @@ export function WalletDialog({
           : 'Connect wallet';
   useEffect(() => {
     const el = dialog.current!;
+    opener.current = document.activeElement as HTMLElement;
     el.showModal();
     return () => {
       active.current = false;
+      pairing.current?.abort();
       el.close();
     };
   }, []);
   function close() {
     active.current = false;
+    pairing.current?.abort();
     dialog.current?.close();
+    opener.current?.focus();
     onClose();
   }
   async function run(action: () => Promise<void>) {
@@ -173,7 +181,8 @@ export function WalletDialog({
     }
     if (!active.current) return;
     setStatus('Checking BSC Testnet...');
-    if ((await provider.request({ method: 'eth_chainId' })) !== '0x61') {
+    if (!isTestnet(await provider.request({ method: 'eth_chainId' }))) {
+      if (choice.disconnect) throw new Notice('Select BSC Testnet in your mobile wallet and reconnect.');
       setWrong(choice);
       return;
     }
@@ -195,6 +204,40 @@ export function WalletDialog({
     onConnect(connection);
     if (!signing) close();
     else requestAnimationFrame(() => dialog.current?.querySelector<HTMLButtonElement>('.pair-ink')?.focus());
+  }
+  async function pair() {
+    if (!canPair) return;
+    const controller = new AbortController();
+    pairing.current = controller;
+    setStatus('Opening WalletConnect...');
+    const el = dialog.current!;
+    let choice: Choice | null;
+    try {
+      const { connectReown } = await import('./reown');
+      if (!active.current) return;
+      // A native modal makes AppKit's portal inert. Yield the top layer while pairing.
+      const timeout = setTimeout(() => controller.abort(), 300000);
+      try {
+        choice = await connectReown(projectId, controller.signal, () => el.close());
+      } finally {
+        clearTimeout(timeout);
+      }
+    } catch (e) {
+      throw new Notice(e instanceof RangeError
+        ? 'Choose a wallet that supports BSC Testnet and message signing.'
+        : 'WalletConnect could not pair. Try again or use a browser wallet.');
+    } finally {
+      pairing.current = undefined;
+      if (active.current && !el.open) el.showModal();
+    }
+    if (!active.current) return;
+    if (!choice) throw new Notice('Pairing cancelled. Choose a wallet to try again.');
+    try {
+      await choose(choice);
+    } catch (e) {
+      await choice.disconnect?.().catch(() => {});
+      throw e;
+    }
   }
   const finalizing = status === 'Verifying your signature...' || status === 'Signing out...';
   return (
@@ -267,7 +310,9 @@ export function WalletDialog({
             Choose another wallet
           </button>
         </>
-      ) : choices.length ? (
+      ) : (
+        <>
+        {choices.length ? (
         <div className="rp-wallet-list">
           {choices.map((c, i) => (
             <button type="button" disabled={!!status} key={i} onClick={() => run(() => choose(c))}>
@@ -280,12 +325,20 @@ export function WalletDialog({
       ) : (
         <>
           <p className="rp-wallet-note">
-            No wallet detected. Enable a wallet extension or use a wallet browser that supports BSC Testnet.
+            {canPair ? 'No browser wallet detected.' : 'Enable a wallet extension that supports BSC Testnet, then check again.'}
           </p>
-          <button className="rp-text" onClick={refresh}>
+          <button className="rp-text" disabled={!!status} onClick={refresh}>
             <RefreshCw size={16} aria-hidden />
             Check again
           </button>
+        </>
+      )}
+        <div className="rp-wallet-list">
+          <button type="button" disabled={!canPair || !!status} onClick={() => run(pair)}>
+            <QrCode size={20} aria-hidden /> WalletConnect <ChevronRight size={18} aria-hidden />
+          </button>
+          <p>{canPair ? 'Scan a QR code or open a mobile wallet through Reown.' : 'QR pairing is unavailable on this site.'}</p>
+        </div>
         </>
       )}
       <p role="status">{status}</p>
@@ -304,7 +357,7 @@ export function WalletDialog({
       )}
       <small>
         {wallet && !signing
-          ? 'Disconnecting leaves wallet permissions and saved requests in this browser.'
+          ? 'Saved requests stay in this browser after you disconnect.'
           : 'No payment, transaction or network fee.'}
       </small>
     </dialog>
