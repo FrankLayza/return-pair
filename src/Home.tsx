@@ -9,7 +9,7 @@ export function Home() {
     <header className="pair-header">
       <Brand />
       <nav aria-label="Main">
-        <a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#questions">FAQ</a>
+        <a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#questions">FAQ</a><a href="/app/bookings">My bookings</a>
       </nav>
       <a className="pair-ink" href="/app">Open app <ArrowUpRight size={17} aria-hidden /></a>
     </header>
@@ -33,7 +33,7 @@ export function Home() {
         <div>
           <h2>Skip the wallet<br />address exchange.</h2>
           <p>A guest saves a private return request with their booking. If you cancel, you already have the destination. There’s no need to ask for a wallet address over email.</p>
-          <p>The organizer can still see the booking, price and paired requests. A refund always needs their approval and funding.</p>
+          <p>Return Pair stores your sign-in address. The organizer sees the booking, price and paired requests. A refund always needs their approval and funding.</p>
           <a className="pair-ink" href="/app">Open app <ActionArrow /></a>
         </div>
       </section>
@@ -44,6 +44,6 @@ export function Home() {
         </details>)}</div>
       </section>
     </main>
-    <footer className="pair-footer"><Brand /><a href="#top">Back to top <ArrowUp size={17} aria-hidden /></a></footer>
+    <footer className="pair-footer"><Brand /><a href="/app/bookings">My bookings</a><a href="#top">Back to top <ArrowUp size={17} aria-hidden /></a></footer>
   </div>;
 }

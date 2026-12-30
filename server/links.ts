@@ -54,6 +54,9 @@ export function openLinks(path: string) {
     list(host: string) {
       return (db.prepare('SELECT * FROM links WHERE host=? ORDER BY rowid DESC').all(host) as Row[]).map(row => expose(row, host));
     },
+    bookings(customer: string) {
+      return (db.prepare('SELECT * FROM links WHERE buyer=? ORDER BY rowid DESC').all(customer) as Row[]).map(row => expose(row, customer));
+    },
     view(session: string, id: string) { return expose(lookup(id), session); },
     pair(session: string, id: string, destination: string) {
       const row = lookup(id);

@@ -1,56 +1,442 @@
-.booking-app main {max-width:1176px;margin:auto;padding:clamp(32px,4vw,64px) 24px 96px}
-.booking-app p {color:var(--muted);line-height:1.52;text-wrap:pretty}
-.booking-app button:disabled {opacity:.65;cursor:progress}
-.booking-app h1 {font-size:clamp(2.4rem,4vw,3.65rem);margin-bottom:12px}
-.rp-heading,.rp-row,.rp-record-head,.rp-detail dl div {display:flex;align-items:center;justify-content:space-between;gap:16px}
-.rp-heading {align-items:end;margin-bottom:36px}
-.rp-network {text-align:right;font-size:.9rem}
-.rp-network span,.rp-actions,.rp-actions a,.rp-actions button,.rp-text,.rp-terms {display:flex;align-items:center;gap:8px}
-.rp-network span {justify-content:flex-end;font-weight:600;color:#443768}
-.rp-network p {margin-top:4px;font-variant-numeric:tabular-nums}
-.rp-feedback:not(:empty) {font-weight:550;margin:0 0 18px}
-.booking-app [role=alert],.booking-app .rp-danger {color:#9b2d1e}
-.rp-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);gap:clamp(40px,7vw,98px);align-items:stretch}
-.rp-layout:has(.rp-detail) {grid-template-columns:minmax(0,1.16fr) minmax(0,1fr)}
-.rp-stage {display:grid;place-items:center;padding:72px 9%;min-height:480px}
-.rp-stage video {object-position:77% 55%;z-index:-1}
-.rp-layout form,.rp-detail {align-self:center;padding-block:12px}
-.rp-layout :is(form,.rp-detail) h2,.rp-record-head h2 {font-weight:560;font-size:clamp(1.45rem,2.3vw,1.95rem);letter-spacing:-.035em;line-height:1.2}
-.rp-layout form>p,.booking-app section>p {margin-top:8px}
-.booking-app label {display:block;font-size:.93rem;font-weight:560;margin-top:19px}
-.booking-app input {display:block;background:white;width:100%;max-width:100%;min-width:0;border:1px solid #aaa8b5;border-radius:10px;font-size:1rem;padding:12px 14px;margin-top:6px;font-weight:400;color:var(--ink);min-height:50px}
-.booking-app input::placeholder {color:#696577}
-.booking-app .rp-action {width:100%;justify-content:space-between;margin-top:24px}
-.rp-terms {margin-top:18px;align-items:start;gap:10px;font-size:.9rem}
-.rp-terms svg {margin-top:2px;flex:none}
-.rp-text,.rp-actions a,.rp-actions button {min-height:44px;font-size:.94rem;font-weight:560;justify-content:center}
-.booking-app :is(.rp-actions a,.rp-actions button,.rp-text):hover {color:var(--accent);text-decoration:underline;text-underline-offset:4px}
-.booking-app #rp-records {scroll-margin-top:36px}
-.booking-app section:not(.rp-detail) {margin-top:56px;border-top:1px solid var(--line);padding-top:36px}
-.booking-app section>p {max-width:68ch}
-.rp-row {padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;flex-wrap:wrap}
-.rp-row h3 {font-size:1.18rem}
-.rp-row p {font-size:.94rem}
-.rp-actions {flex-wrap:wrap;gap:8px 22px}
-.rp-detail dl {margin:18px 0 24px}
-.rp-detail dl div {padding-block:15px;border-bottom:1px solid var(--line)}
-.rp-detail dd {font-weight:580;text-align:right}
-.rp-detail .rp-terms {margin-bottom:20px}
-.rp-detail .rp-text {margin-top:16px}
-@media(max-width:800px){
-  .booking-app main {padding:26px 18px 64px}
-  .rp-layout,.rp-layout:has(.rp-detail) {grid-template-columns:minmax(0,1fr);gap:24px}
-  .rp-heading {flex-direction:column;align-items:start;gap:18px;margin-bottom:20px}
-  .rp-network {text-align:left}
-  .rp-network span {justify-content:flex-start}
-  .rp-stage {min-height:360px;padding:36px 5% 76px}
-  .booking-app section:not(.rp-detail) {margin-top:36px;padding-top:24px}
-  .rp-record-head h2 {font-size:1.32rem}
-  .rp-actions {gap:6px 14px}
+.booking-app main {
+  max-width: 1176px;
+  margin: auto;
+  padding: clamp(32px, 4vw, 64px) 24px 96px;
 }
-@media(prefers-reduced-motion:no-preference){
-  .rp-row:first-of-type {animation:pair-rise .24s var(--ease)}
-  .rp-feedback:not(:empty) {animation:pair-rise .16s var(--ease)}
-  .rp-layout:has(input:focus) .rp-stage:not(.still) .pair-print {background:#faf9ff}
-  .rp-stage .pair-print {transition:background-color .2s}
+.booking-app p {
+  color: var(--muted);
+  line-height: 1.52;
+  text-wrap: pretty;
+}
+.booking-app button:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+.booking-app h1 {
+  font-size: clamp(2.4rem, 4vw, 3.65rem);
+  margin-bottom: 12px;
+}
+.rp-heading,
+.rp-row,
+.rp-record-head,
+.rp-detail dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.rp-heading {
+  align-items: end;
+  margin-bottom: 36px;
+}
+.rp-network {
+  text-align: right;
+  font-size: 0.9rem;
+}
+.rp-network span,
+.rp-actions,
+.rp-actions a,
+.rp-actions button,
+.rp-text,
+.rp-terms {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rp-network span {
+  justify-content: flex-end;
+  font-weight: 600;
+  color: #443768;
+}
+.rp-network p {
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-feedback:not(:empty) {
+  font-weight: 550;
+  margin: 0 0 18px;
+}
+.booking-app [role='alert'],
+.booking-app .rp-danger {
+  color: #9b2d1e;
+}
+.rp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  gap: clamp(40px, 7vw, 98px);
+  align-items: stretch;
+}
+.rp-layout:has(.rp-detail) {
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+}
+.rp-stage {
+  display: grid;
+  place-items: center;
+  padding: 72px 9%;
+  min-height: 480px;
+}
+.rp-stage video {
+  object-position: 77% 55%;
+  z-index: -1;
+}
+.rp-layout form,
+.rp-detail {
+  align-self: center;
+  padding-block: 12px;
+}
+.rp-layout :is(form, .rp-detail) h2,
+.rp-record-head h2 {
+  font-weight: 560;
+  font-size: clamp(1.45rem, 2.3vw, 1.95rem);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.rp-layout form > p,
+.booking-app section > p {
+  margin-top: 8px;
+}
+.booking-app label {
+  display: block;
+  font-size: 0.93rem;
+  font-weight: 560;
+  margin-top: 19px;
+}
+.booking-app input {
+  display: block;
+  background: white;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid #aaa8b5;
+  border-radius: 10px;
+  font-size: 1rem;
+  padding: 12px 14px;
+  margin-top: 6px;
+  font-weight: 400;
+  color: var(--ink);
+  min-height: 50px;
+}
+.booking-app input::placeholder {
+  color: #696577;
+}
+.booking-app .rp-action {
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+.rp-terms {
+  margin-top: 18px;
+  align-items: start;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.rp-terms svg {
+  margin-top: 2px;
+  flex: none;
+}
+.rp-text,
+.rp-actions a,
+.rp-actions button {
+  min-height: 44px;
+  font-size: 0.94rem;
+  font-weight: 560;
+  justify-content: center;
+}
+.booking-app :is(.rp-actions a, .rp-actions button, .rp-text):hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.booking-app #rp-records {
+  scroll-margin-top: 36px;
+}
+.booking-app section:not(.rp-detail, .rp-history) {
+  margin-top: 56px;
+  border-top: 1px solid var(--line);
+  padding-top: 36px;
+}
+.booking-app section > p {
+  max-width: 68ch;
+}
+.rp-row {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+.rp-row h3 {
+  font-size: 1.18rem;
+}
+.rp-row p {
+  font-size: 0.94rem;
+}
+.rp-actions {
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+.rp-detail dl {
+  margin: 18px 0 24px;
+}
+.rp-detail dl div {
+  padding-block: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.rp-detail dd {
+  font-weight: 580;
+  text-align: right;
+}
+.rp-detail .rp-terms {
+  margin-bottom: 20px;
+}
+.rp-detail .rp-text {
+  margin-top: 16px;
+}
+@media (max-width: 800px) {
+  .booking-app main {
+    padding: 26px 18px 64px;
+  }
+  .rp-layout,
+  .rp-layout:has(.rp-detail) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .rp-heading {
+    flex-direction: column;
+    align-items: start;
+    gap: 18px;
+    margin-bottom: 20px;
+  }
+  .rp-network {
+    text-align: left;
+  }
+  .rp-network span {
+    justify-content: flex-start;
+  }
+  .rp-stage {
+    min-height: 360px;
+    padding: 36px 5% 76px;
+  }
+  .booking-app section:not(.rp-detail, .rp-history) {
+    margin-top: 36px;
+    padding-top: 24px;
+  }
+  .rp-record-head h2 {
+    font-size: 1.32rem;
+  }
+  .rp-actions {
+    gap: 6px 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rp-row:first-of-type {
+    animation: pair-rise 0.24s var(--ease);
+  }
+  .rp-feedback:not(:empty) {
+    animation: pair-rise 0.16s var(--ease);
+  }
+  .rp-layout:has(input:focus) .rp-stage:not(.still) .pair-print {
+    background: #faf9ff;
+  }
+  .rp-stage .pair-print {
+    transition: background-color 0.2s;
+  }
+}
+
+.rp-access,
+.rp-account-actions,
+.rp-wallet-head,
+.rp-wallet-head button,
+.rp-wallet-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rp-access,
+.rp-wallet-head {
+  justify-content: space-between;
+}
+.rp-access {
+  padding: 18px 0;
+  margin: 0 0 28px;
+  border-block: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.rp-access strong {
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+.rp-access p,
+.rp-account-actions,
+.rp-access button {
+  font-size: 0.94rem;
+}
+.rp-account-actions {
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  font-weight: 560;
+}
+.rp-account-actions a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+}
+.rp-account-actions a:hover {
+  text-decoration: underline;
+}
+.rp-wallet {
+  width: min(420px, calc(100% - 28px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border-radius: 16px;
+  color: var(--ink);
+  background: white;
+  overflow-wrap: anywhere;
+}
+.rp-wallet-head h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.rp-wallet-head button {
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  background: var(--paper);
+  border-radius: 50%;
+}
+.rp-wallet p {
+  font-size: 0.96rem;
+  margin-top: 12px;
+}
+.rp-wallet p:empty {
+  margin: 0;
+}
+.rp-wallet-list,
+.rp-wallet-account,
+.rp-wallet p.rp-wallet-note {
+  margin: 20px 0 8px;
+}
+.rp-wallet-account,
+.rp-wallet p.rp-wallet-note {
+  display: grid;
+  padding: 16px;
+  gap: 6px;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.rp-wallet-account code {
+  font-size: 0.88rem;
+  word-break: break-all;
+}
+.rp-wallet-account span {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.rp-wallet .pair-ink {
+  margin-top: 12px;
+  width: 100%;
+  min-height: 48px;
+}
+.rp-wallet .rp-text {
+  color: var(--accent);
+  margin: 8px auto 0;
+}
+.rp-wallet-list button {
+  text-align: left;
+  padding: 12px 14px;
+  min-height: 52px;
+  border-radius: 10px;
+  background: var(--paper);
+  width: 100%;
+  font-weight: 560;
+  margin: 8px 0;
+}
+.rp-wallet-list svg {
+  flex: none;
+}
+.rp-wallet-list svg:last-child {
+  margin-left: auto;
+}
+.rp-wallet-list button:hover,
+.rp-wallet-head button:hover {
+  background: var(--lavender);
+}
+.rp-wallet small {
+  display: block;
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+@media (max-width: 600px) {
+  .rp-wallet {
+    margin: auto auto max(12px, env(safe-area-inset-bottom));
+    padding: 20px;
+  }
+  .rp-wallet-head h2 {
+    font-size: 1.32rem;
+  }
+  .rp-account-actions {
+    gap: 6px 16px;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .rp-account-actions .pair-ink {
+    padding-inline: 16px;
+  }
+  .rp-access {
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .pair-home .pair-footer {
+    flex-wrap: wrap;
+    font-size: 0.88rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes wallet-open {
+    from {
+      transform: translateY(8px);
+    }
+  }
+  .rp-wallet[open] {
+    animation: wallet-open 0.18s var(--ease);
+  }
+}
+
+.rp-other-role {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 0.93rem;
+}
+.rp-other-role button {
+  flex: none;
+}
+@media (max-width: 600px) {
+  .rp-account-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 16px;
+  }
+  .rp-account-actions:has(.pair-ink) a {
+    grid-column: 1/-1;
+    min-height: 44px;
+  }
+  .rp-account-actions .rp-text {
+    justify-self: start;
+  }
+  .rp-account-actions .pair-ink {
+    min-height: 48px;
+  }
+  .rp-wallet-list button,
+  .rp-wallet-head button {
+    min-height: 48px;
+  }
+  .rp-wallet-head button {
+    min-width: 48px;
+  }
 }

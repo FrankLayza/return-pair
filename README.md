@@ -6,11 +6,15 @@ Create one workshop link per guest and pair private payment and return requests 
 
 Use Node 24 and pnpm 12.28.0 (pinned in `package.json`). Run `pnpm install --frozen-lockfile`, then `pnpm run dev`. Open http://127.0.0.1:5173/app. The local API runs in Vite dev and preview. Serving only `dist` omits the booking API.
 
-1. Connect a browser wallet on BSC Testnet (97). The app reads the selected account, chain ID, genesis and public balance. It requests no signatures or transfers. No tBNB is required to prepare a link.
-2. Enter a workshop name, organizer and future start date. Create a booking link for a single 0.005 tBNB seat. Copy the link and open it in a different browser profile on this machine.
-3. Connect the guest wallet. Check the booking details and save the return request. Refresh the organizer page to see the pairing. Closing a link cancels the unpaid reservation.
+1. At `/app`, select **Sign up as merchant**. Choose an installed wallet, approve BSC Testnet (97) if prompted, then review and sign the account message. Returning merchants can select **Sign in**. **Connect wallet** alone checks the account, chain, genesis and public balance. No tBNB is needed.
+2. Name the workshop and studio, choose a future date and create a link for one 0.005 tBNB seat. Share it privately. For a local test, use another browser profile on this computer and a different wallet address.
+3. Customers can inspect the ticket before choosing **Sign up as customer** or **Sign in**. Save the return request separately to claim the seat. Revisit it under **My bookings** (`/app/bookings`). Merchants can refresh their links to see the pairing and close an unpaid reservation.
 
-This is a local pilot. An HTTP-only cookie scopes each browser session for 30 days. Wallet connection is not account authentication. Anyone with an open link can claim it once. The server stores booking details and public SDK requests in `.data/links.sqlite`. The browser writes encrypted request data to IndexedDB and checks that it can be reloaded before sharing the public request. The non-exportable wrapping key lives in the same browser profile. Clearing site data loses access. This does not protect against malicious same-origin code. Registration, durable external backup, merchant access recovery and live settlement are pending. Use test data only.
+### Accounts and privacy
+
+The pilot supports injected EIP-6963 and legacy browser wallets with externally owned accounts and `personal_sign`. A server-generated, five-minute, single-use message identifies the origin, action, role and chain. The local API verifies the signature and issues a 24-hour HTTP-only, same-site cookie. Sign out before sharing a browser. Signing in to another role replaces that session. Each role requires registration. One address can register for both roles but cannot book its own workshop. Account access survives a reload; reconnect the matching wallet to create a private request.
+
+Return Pair can associate wallet addresses and roles in `.data/accounts.sqlite` with bookings and public SDK requests in `.data/links.sqlite`. The other party does not receive your sign-in address on the ticket. Any signed-in customer with an unused link can claim it once. Anonymous links from older builds are not assigned to new accounts. Browser storage holds encrypted request data and the wrapping key. A wallet login restores booking history only. Clearing site data loses private request access. External backup, protection against malicious same-origin code, public hosting and live settlement are pending. Use test accounts only.
 
 `pnpm run test:network` checks two public testnet RPCs. Append `<public-address>` to check a deployer balance. See [BNB-TESTNET.md](BNB-TESTNET.md) for the separate local settlement rehearsal.
 
@@ -35,7 +39,7 @@ Select **Walkthrough** for an interactive example that leaves all bookings uncha
 
 The `/demo` React UI and `/api/demo` use fake identities, random request IDs, a fixed price, a simulated fee reserve and a seven-day window. Both roles share the same unauthenticated local database (`.data/demo.sqlite`). Keep this server on loopback and use only demo data. A conditional SQLite write records one simulated refund per booking. Lost confirmation always models a successful local send; checking it reads the local result. Buyer sync simulates discovery. These operations provide no proof of settlement or confidentiality.
 
-`server/requests.ts` separately uses the Privacy Pools v2 SDK 1.1.0 parser for offline validation of two shareable request payloads. Tests use synthetic values. The UI does not yet generate SDK requests, store buyer recovery material, connect wallets, relay transfers or discover notes. Verify access to compatible BNB testnet infrastructure and sponsor eligibility before relying on a live demo. Do not use real funds.
+`server/requests.ts` separately uses the Privacy Pools v2 SDK 1.1.0 parser for offline validation of two shareable request payloads. Tests use synthetic values. The booking app generates SDK requests locally. It does not yet relay transfers or discover notes. Verify access to compatible BNB testnet infrastructure and sponsor eligibility before relying on a live demo. Do not use real funds.
 
 ## Visual references
 
