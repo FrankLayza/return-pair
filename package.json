@@ -20,14 +20,17 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --strictPort",
+    "dev": "next dev --hostname 127.0.0.1 --port 5173",
+    "dev:vite": "vite --host 127.0.0.1 --strictPort",
     "dev:next": "next dev --hostname 127.0.0.1 --port 5196",
     "build:next": "next build",
     "start:next": "next start --hostname 127.0.0.1 --port 5196",
     "test": "node --test tests/*.test.ts",
     "test:browser": "playwright test",
-    "build": "tsc --noEmit && vite build",
+    "build": "next build",
+    "build:vite": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --strictPort",
+    "start": "next start --hostname 127.0.0.1 --port 5173",
     "test:rehearsal": "node experiments/rehearsal.test.mjs",
     "test:network": "node experiments/testnet.ts",
     "test:deposit": "node experiments/deposit-proof.mjs"

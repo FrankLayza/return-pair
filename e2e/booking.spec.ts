@@ -9,7 +9,8 @@ test("workshop checkout, interrupted refund and buyer sync", async ({
   await page.getByRole("link", { name: "Try the demo" }).first().click();
   await expect(page).toHaveURL(/\/demo$/);
   await expect(page.getByText("Local simulation")).toBeVisible();
-  await expect(page.getByRole("article").first()).toBeVisible();
+  // First /api/demo hit on a cold production server can take >5s (route chunk load).
+  await expect(page.getByRole("article").first()).toBeVisible({ timeout: 30000 });
   const fresh = page.getByRole("button", { name: "New booking" });
   if (await fresh.isVisible()) await fresh.click();
   await expect(page.getByText("Book as Bob")).toBeVisible();
@@ -76,7 +77,7 @@ test("short phone: guided checkout and normal refund stay on the same booking", 
     page.getByRole("button", { name, exact: true });
   await expect(
     page.getByRole("article", { name: "Workshop ticket" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 30000 });
   if (await button("New booking").isVisible())
     await button("New booking").click();
   await expect(button("Pay 0.005 tBNB")).toBeInViewport({ ratio: 1 });
