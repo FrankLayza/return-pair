@@ -90,7 +90,7 @@ test('choose a wallet, approve testnet switching and disconnect without losing t
   await expect(dialog).toBeHidden();
   await page.evaluate(() => window.events.dispatchEvent(new Event('accountsChanged')));
   await expect(button('Connect wallet')).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('Wallet changed');
+  await expect(page.getByRole('alert').filter({ hasText: 'Wallet changed' })).toContainText('Wallet changed');
 });
 
 test('customer signup can be cancelled while a wallet is pending without signing or losing focus', async ({

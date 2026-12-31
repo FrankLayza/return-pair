@@ -1,6 +1,8 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, ArrowUpRight, RefreshCw, LockKeyhole, Wallet, Info } from 'lucide-react';
-import { Brand, ActionArrow, Film, MotionButton, Pass, useMotion } from './PairUI';
+import { Brand, ActionArrow, Film, MotionButton, Pass, useMotion } from './pair-ui';
 import {
   api,
   balance,
@@ -13,9 +15,9 @@ import {
   type Intent,
   type Profile,
   type Role,
-} from './Wallet';
+} from './wallet';
 import './workshops.css';
-import { Welcome } from './Welcome';
+import { Welcome } from './welcome';
 
 type Link = {
   id: string;
@@ -27,11 +29,6 @@ type Link = {
   destination: string | null;
 };
 const linkPath = (id: string) => '/book/' + id;
-const buyer = location.pathname.startsWith('/book/');
-const entry = /^\/app\/?$/.test(location.pathname);
-const bookings = /^\/app\/bookings\/?$/.test(location.pathname);
-
-const id = location.pathname.split('/')[2];
 const dateLabel = (time: number) =>
   time
     ? new Date(time).toLocaleString(undefined, {
@@ -63,7 +60,14 @@ function Terms() {
     </div>
   );
 }
-export function Workshops() {
+export function Workshops({
+  route,
+  bookingId,
+}: { route: 'entry' | 'merchant' | 'bookings' | 'buyer'; bookingId?: string }) {
+  const buyer = route === 'buyer';
+  const entry = route === 'entry';
+  const bookings = route === 'bookings';
+  const id = bookingId ?? '';
   const [wallet, setWallet] = useState<Connection>();
   const [session, setSession] = useState<Profile>();
   const [selected, setSelected] = useState<Role>('customer');
@@ -168,7 +172,7 @@ export function Workshops() {
         // circomlibjs loads blake-hash, which expects the browser Buffer polyfill.
         if (!('Buffer' in globalThis))
           Object.assign(globalThis, { Buffer: (await import('buffer/')).Buffer });
-        const { issue } = await import('./requestVault.js');
+        const { issue } = await import('./request-vault.js');
         draft.current = { key, request: await issue(wallet.account) };
       } catch {
         throw new Notice('Could not save and reopen your private request. Enable site storage and retry.');

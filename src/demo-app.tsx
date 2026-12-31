@@ -1,5 +1,6 @@
+'use client';
+
 import { useState, useEffect, useRef } from "react";
-import { createRoot } from "react-dom/client";
 import {
   ArrowRight,
   ArrowLeft,
@@ -21,12 +22,7 @@ import {
 } from "lucide-react";
 import { spring, pull } from "./vbase/core.js";
 import type { Booking } from "../server/demo.ts";
-import "@fontsource-variable/dm-sans";
-import "./index.css";
-import { Landing } from "./Landing";
-import { Brand } from "./PairUI";
-import "./style.css";
-import { Workshops } from "./Workshops";
+import { Brand } from "./pair-ui";
 
 const names = ["Bob", "Alice"];
 const short = (id: string) => id.slice(0, 8).toUpperCase();
@@ -306,16 +302,14 @@ function instructions(order: Booking, merchant: boolean) {
       ];
   }
 }
-function App() {
-  const [merchant, setRole] = useState(location.hash === "#merchant");
-  const [buyer, setBuyer] = useState(
-    sessionStorage.getItem("buyer") || names[0],
-  );
+export function DemoApp() {
+  const [merchant, setRole] = useState(false);
+  const [buyer, setBuyer] = useState(names[0]);
   const [orders, setOrders] = useState<Booking[]>([]);
-  const [selected, setSelected] = useState(
-    sessionStorage.getItem("selected") || "",
-  );
+  const [selected, setSelected] = useState("");
+  const restored = useRef(false);
   useEffect(() => {
+    if (!restored.current) return;
     sessionStorage.setItem("selected", selected);
     sessionStorage.setItem("buyer", buyer);
   }, [selected, buyer]);
@@ -379,6 +373,11 @@ function App() {
     }
   }
   useEffect(() => {
+    setRole(location.hash === "#merchant");
+    const savedBuyer = sessionStorage.getItem("buyer");
+    if (savedBuyer) setBuyer(savedBuyer);
+    setSelected(sessionStorage.getItem("selected") || "");
+    restored.current = true;
     void run("list");
     function followRole() {
       if (location.hash !== "#content") {
@@ -711,11 +710,3 @@ function App() {
     </div>
   );
 }
-const demo = /^\/demo\/?$/.test(location.pathname);
-const inApp = /^\/(app|book)(\/|$)/.test(location.pathname);
-const halo = location.pathname.replace(/\/$/, "") === "/halo";
-if (halo) document.title = "USD Halo | Design preview";
-if (inApp) document.title = "Return Pair | Workshop checkout";
-createRoot(document.getElementById("root")!).render(
-  inApp ? <Workshops /> : demo ? <App /> : <Landing halo={halo} />,
-);

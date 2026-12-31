@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { Brand } from './PairUI';
-import type { Role } from './Wallet';
+import { Brand } from './pair-ui';
+import type { Role } from './wallet';
 import './welcome.css';
 
 const tickets = [

@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ArrowUpRight, Play, Plus, ShieldCheck } from 'lucide-react';
-import { ActionArrow, Brand, Film, MotionButton, useMotion } from './PairUI';
-import { Story, faq } from './Story';
+import { ActionArrow, Brand, Film, MotionButton, useMotion } from './pair-ui';
+import { Story, faq } from './story';
 
 export function Home() {
   const [paused, setPaused] = useMotion();

@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState, useRef } from "react";
 import {
   ArrowRight,
@@ -8,8 +10,8 @@ import {
 } from "lucide-react";
 import { createPage } from "./vbase/core.js";
 import { tilt } from "./vbase/tilt.js";
-import { Brand, Film, useMotion } from "./PairUI";
-import { Home } from "./Home";
+import { Brand, Film, useMotion } from "./pair-ui";
+import { Home } from "./home";
 
 const brands = [
   ["Stripe", "Georgia,serif", 700, "-.02em", 15],

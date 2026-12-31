@@ -29,6 +29,7 @@
     ]
   },
   "include": [
+    "app",
     "src",
     "server",
     "tests",

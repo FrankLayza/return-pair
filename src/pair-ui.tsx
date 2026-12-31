@@ -28,10 +28,11 @@ export function Brand({ halo = false }: { halo?: boolean }) {
   );
 }
 export function useMotion() {
-  const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [paused, setPaused] = useState(false);
   useEffect(() => {
     const m = matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => setPaused(m.matches);
+    update();
     m.addEventListener('change', update);
     return () => m.removeEventListener('change', update);
   }, []);
