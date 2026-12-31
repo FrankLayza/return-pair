@@ -14,11 +14,7 @@ export default defineConfig({
   webServer: {
     timeout: 900000,
     reuseExistingServer: !process.env.CI,
-    command: process.env.RETURN_PAIR_VITE
-      ? "pnpm run dev:vite --port 5197"
-      : process.env.RETURN_PAIR_PREVIEW
-        ? "pnpm run preview --port 5197"
-        : "pnpm run build:next && pnpm exec next start --hostname 127.0.0.1 --port 5197",
+    command: "pnpm run build && pnpm exec next start --hostname 127.0.0.1 --port 5197",
     url: "http://127.0.0.1:5197",
     env: { RETURN_PAIR_TEST: "1" },
   },

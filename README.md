@@ -4,7 +4,7 @@ Create one workshop link per guest and pair private payment and return requests 
 
 ## Run locally
 
-Use Node 24 and pnpm 12.28.0 (pinned in `package.json`). Run `pnpm install --frozen-lockfile`, then `pnpm run dev`. Open http://127.0.0.1:5173/app. The app runs on Next.js 16 (App Router); `/api/links` and `/api/demo` are Next route handlers backed by the local SQLite pilot stores in `.data/`. The previous Vite entry point remains as rollback only: `pnpm run dev:vite` / `pnpm run build:vite`.
+Use Node 24 and pnpm 12.28.0 (pinned in `package.json`). Run `pnpm install --frozen-lockfile`, then `pnpm run dev`. Open http://127.0.0.1:5173/app. The app runs on Next.js 16 (App Router); `/api/links` and `/api/demo` are Next route handlers backed by the local SQLite pilot stores in `.data/`.
 
 1. Use **Open app** (`/app`) to choose **Sign up as customer** or **Sign up as merchant**. The **Sign in** button switches both tickets to returning accounts. A valid session resumes the matching workspace. The landing page’s **Create a booking link** action opens `/app/merchant` directly for drafting. For a new organizer, select **Sign up as merchant**. Choose an installed wallet, approve BSC Testnet (97) if prompted, then review and sign the account message. Returning merchants can select **Sign in**. **Connect wallet** alone checks the account, chain, genesis and public balance. No tBNB is needed.
 2. Name the workshop and studio, choose a future date and create a link for one 0.005 tBNB seat. Share it privately. For a local test, use another browser profile on this computer and a different wallet address.
@@ -12,7 +12,7 @@ Use Node 24 and pnpm 12.28.0 (pinned in `package.json`). Run `pnpm install --fro
 
 ### WalletConnect with Reown AppKit
 
-Create a Return Pair project in the [Reown dashboard](https://dashboard.reown.com/), restrict it to the app origins and set `NEXT_PUBLIC_REOWN_PROJECT_ID` to its public 32-character project ID before starting the dev server or building (`VITE_REOWN_PROJECT_ID` is still accepted by the Vite rollback). Restart/rebuild after changes; the public value is embedded in the browser bundle. Never supply a wallet key or a server credential. Without an ID the WalletConnect option is disabled and browser wallets work locally.
+Create a Return Pair project in the [Reown dashboard](https://dashboard.reown.com/), restrict it to the app origins and set `NEXT_PUBLIC_REOWN_PROJECT_ID` to its public 32-character project ID before starting the dev server or building. Restart/rebuild after changes; the public value is embedded in the browser bundle. Never supply a wallet key or a server credential. Without an ID the WalletConnect option is disabled and browser wallets work locally.
 
 Select **WalletConnect** to load AppKit and its ethers adapter. Use the QR code from a desktop or select a wallet on the same phone. Approve BSC Testnet (97), return to the original browser and select **Sign message**. If the phone stays in the browser, reopen the wallet to approve. The local app runs on loopback, so a phone cannot open the computer's localhost URL. Use a desktop browser plus a phone for a cross-device scan. WalletConnect moves wallet requests; the browser still holds the private booking material. A connection alone never signs into Return Pair.
 
@@ -41,7 +41,7 @@ Select **Walkthrough** for an interactive example that leaves all bookings uncha
 
 - `pnpm test` runs Node tests against temporary SQLite stores and offline SDK fixtures.
 - `pnpm run test:browser` uses Microsoft Edge at desktop and mobile viewport sizes against a production Next.js server on port 5197 with a separate in-memory store. Set `RETURN_PAIR_VITE=1` to run the same suite against the Vite rollback server instead.
-- `pnpm run build` type-checks and builds the Next.js application. `pnpm run build:vite` builds the Vite rollback bundle.
+- `pnpm run build` type-checks and builds the Next.js application.
 
 ## Scope and limits
 

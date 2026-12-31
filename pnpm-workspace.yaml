@@ -1,5 +1,4 @@
 allowBuilds:
   blake-hash: false
-  esbuild: true
   fsevents: false
   '@reown/appkit': false

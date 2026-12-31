@@ -21,16 +21,10 @@
   },
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 5173",
-    "dev:vite": "vite --host 127.0.0.1 --strictPort",
-    "dev:next": "next dev --hostname 127.0.0.1 --port 5196",
-    "build:next": "next build",
-    "start:next": "next start --hostname 127.0.0.1 --port 5196",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1 --port 5173",
     "test": "node --test tests/*.test.ts",
     "test:browser": "playwright test",
-    "build": "next build",
-    "build:vite": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 127.0.0.1 --strictPort",
-    "start": "next start --hostname 127.0.0.1 --port 5173",
     "test:rehearsal": "node experiments/rehearsal.test.mjs",
     "test:network": "node experiments/testnet.ts",
     "test:deposit": "node experiments/deposit-proof.mjs"
@@ -56,7 +50,6 @@
     "autoprefixer": "^10.7.1",
     "postcss": "^8.5.35",
     "tailwindcss": "^3.4.17",
-    "typescript": "~5.9.3",
-    "vite": "^7.1.0"
+    "typescript": "~5.9.3"
   }
 }

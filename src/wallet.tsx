@@ -4,11 +4,8 @@ import { type Provider, walletInfo, isTestnet } from './testnet';
 
 export type Role = 'merchant' | 'customer';
 export type Profile = { role: Role; address: string };
-const viteProjectId = (import.meta as { env?: Record<string, string | undefined> }).env
-  ?.VITE_REOWN_PROJECT_ID;
 const projectId =
-  (typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_REOWN_PROJECT_ID : undefined)?.trim() ||
-  viteProjectId?.trim();
+  (typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_REOWN_PROJECT_ID : undefined)?.trim();
 const canPair = !!projectId && /^[a-f0-9]{32}$/i.test(projectId);
 type Choice = { name: string; provider: Provider; disconnect?: () => Promise<void> };
 export type Connection = Choice & Awaited<ReturnType<typeof walletInfo>>;
