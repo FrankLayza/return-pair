@@ -13,7 +13,7 @@ export default defineConfig({
   ],
   webServer: {
     timeout: 900000,
-    reuseExistingServer: true,
+    reuseExistingServer: !process.env.CI,
     command: process.env.RETURN_PAIR_VITE
       ? "pnpm run dev:vite --port 5197"
       : process.env.RETURN_PAIR_PREVIEW
