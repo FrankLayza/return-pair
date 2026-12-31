@@ -9,6 +9,11 @@
       "name": "pnpm",
       "version": "12.28.0",
       "onFail": "error"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "24.24.0",
+      "onFail": "download"
     }
   },
   "engines": {
@@ -16,6 +21,9 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1 --strictPort",
+    "dev:next": "next dev --hostname 127.0.0.1 --port 5196",
+    "build:next": "next build",
+    "start:next": "next start --hostname 127.0.0.1 --port 5196",
     "test": "node --test tests/*.test.ts",
     "test:browser": "playwright test",
     "build": "tsc --noEmit && vite build",
@@ -33,6 +41,7 @@
     "buffer": "6.0.3",
     "ethers": "6.13.5",
     "lucide-react": "^0.553.0",
+    "next": "16.5.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

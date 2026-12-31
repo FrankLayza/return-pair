@@ -6,4 +6,6 @@ playwright-report/
 test-results/
 .superpowers/
 .playwright-mcp/
+.next/
+next-env.d.ts
 *.log
