@@ -45,9 +45,10 @@ test('organizer creates a link, separate browser prepares a private return, orga
   page,
   browser,
 }, info) => {
-  test.setTimeout(90000);
+  test.setTimeout(240000);
   await page.goto('/app/merchant');
   await expect(page.getByRole('heading', { name: 'Workshop links' })).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole('button', { name: 'Connect wallet' })).toBeEnabled({ timeout: 30000 });
   await page.getByRole('button', { name: 'Connect wallet' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByText(/wallet extension/)).toBeVisible();
@@ -84,10 +85,18 @@ test('organizer creates a link, separate browser prepares a private return, orga
   );
   expect(unauthorized).toBe(401);
   await guest.getByRole('button', { name: 'Save return request' }).click();
-  await expect(guest.getByText('Return request saved')).toBeVisible({ timeout: 25000 });
+  await expect(guest.getByRole('heading', { name: 'Return request saved' })).toBeVisible({ timeout: 90000 });
   await guest.reload();
-  await expect(guest.getByText('Return request saved')).toBeVisible();
-  await expect(guest.getByText('Unpaid', { exact: true })).toBeVisible();
+  await expect(guest.getByRole('heading', { name: 'Return request saved' })).toBeVisible();
+  await expect(guest.getByText('Not started', { exact: true })).toBeVisible();
+  await expect(guest.getByText(/Payments are paused/)).toBeVisible();
+  await guest.screenshot({ path: info.outputPath('after-reload.png'), fullPage: true });
+  await expect(guest.getByRole('button', { name: 'Check this device for my saved return' })).toBeVisible({ timeout: 60000 });
+  await guest.getByRole('button', { name: 'Check this device for my saved return' }).click();
+  await guest.getByRole('button', { name: 'Browser wallet' }).click();
+  await expect(guest.getByText(/tBNB available/)).toBeVisible();
+  await guest.getByRole('button', { name: 'Check this device for my saved return' }).click();
+  await expect(guest.getByText(/Verified on this device/)).toBeVisible({ timeout: 25000 });
   await guest.screenshot({ path: info.outputPath('checkout.png'), fullPage: true });
   for (const p of [page, guest])
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
@@ -106,7 +115,7 @@ test('organizer creates a link, separate browser prepares a private return, orga
   await page.getByRole('button', { name: 'Close link' }).click();
   await page.getByRole('button', { name: 'Confirm closure' }).click();
   await guest.reload();
-  await expect(guest.getByText('Booking closed')).toBeVisible();
+  await expect(guest.getByRole('heading', { name: 'Booking closed' })).toBeVisible();
   await guest.close();
 });
 

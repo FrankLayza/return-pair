@@ -27,6 +27,28 @@ type Link = {
   charge: string;
   status: 'open' | 'paired' | 'cancelled' | 'expired';
   destination: string | null;
+  createdAt: number;
+  pairedAt: number;
+  payment: {
+    status: 'not_started' | 'expired' | 'not_applicable';
+    reason: 'payments_paused' | 'request_expired' | 'booking_closed';
+    amount: string;
+    asset: 'tBNB';
+    chainId: 97;
+    attemptId: string | null;
+    txHash: string | null;
+  };
+  refund: { status: 'none'; reason: 'no_payment_made' };
+};
+const paymentLabel: Record<Link['payment']['status'], string> = {
+  not_started: 'Not started',
+  expired: 'Expired — no payment made',
+  not_applicable: 'Not applicable — booking closed',
+};
+const paymentReason: Record<Link['payment']['reason'], string> = {
+  payments_paused: 'Payments are paused. No payment has been submitted for this booking.',
+  request_expired: 'The payment request expired before any payment was submitted.',
+  booking_closed: 'This booking was closed before any payment was submitted.',
 };
 const linkPath = (id: string) => '/book/' + id;
 const dateLabel = (time: number) =>
@@ -80,6 +102,7 @@ export function Workshops({
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
   const [closing, setClosing] = useState('');
+  const [vaultStatus, setVaultStatus] = useState('');
   const [title, setTitle] = useState(''),
     [studio, setStudio] = useState(''),
     [when, setWhen] = useState('');
@@ -113,6 +136,7 @@ export function Workshops({
     setSession(undefined);
     setCopied('');
     setClosing('');
+    setVaultStatus('');
     if (buyer) setLinks((current) => current.map((item) => ({ ...item, destination: null })));
     else setLinks([]);
   }
@@ -194,6 +218,20 @@ export function Workshops({
       setWhen('');
     }
     requestAnimationFrame(() => document.getElementById('rp-records')?.focus());
+  }
+  async function checkSaved() {
+    if (!profile || !link?.destination) return;
+    if (!wallet) return open('connect');
+    if (wallet.account !== profile.address) throw new Notice('Connect the wallet used to sign in.');
+    if (!('Buffer' in globalThis))
+      Object.assign(globalThis, { Buffer: (await import('buffer/')).Buffer });
+    const { hasSaved } = await import('./request-vault.js');
+    const found = await hasSaved(wallet.account, link.destination);
+    setVaultStatus(
+      found
+        ? 'Verified on this device: your saved return request matches this booking and can be reloaded here.'
+        : 'Not found on this device. Wallet sign-in restores your booking list, not the private request. Clearing site data loses it — do not pay again; contact the organizer if you need help.',
+    );
   }
   useEffect(() => {
     document.title = `Return Pair | ${entry && !session ? 'Choose account' : buyer ? 'Workshop checkout' : historyPage ? 'My bookings' : 'Workshop links'}`;
@@ -333,7 +371,8 @@ export function Workshops({
                   <div>
                     <h3>{item.title}</h3>
                     <p>
-                      {item.studio} &middot; {dateLabel(item.start)} &middot; {statusLabel[item.status]}
+                      {item.studio} &middot; {dateLabel(item.start)} &middot; {statusLabel[item.status]} &middot; Payment:{' '}
+                      {paymentLabel[item.payment.status].toLowerCase()}
                     </p>
                   </div>
                   <a className="rp-text" href={linkPath(item.id)}>
@@ -358,14 +397,60 @@ export function Workshops({
                 </h2>
                 <dl>
                   <div>
+                    <dt>Payment amount</dt>
+                    <dd>
+                      {balance(BigInt(link.payment.amount))} &middot; BSC Testnet (97)
+                    </dd>
+                  </div>
+                  <div>
                     <dt>Payment</dt>
-                    <dd>Unpaid</dd>
+                    <dd>{paymentLabel[link.payment.status]}</dd>
+                  </div>
+                  <div>
+                    <dt>Transaction</dt>
+                    <dd>
+                      {link.payment.txHash
+                        ? link.payment.txHash
+                        : 'No transaction — nothing has been submitted'}
+                    </dd>
                   </div>
                   <div>
                     <dt>Refund</dt>
-                    <dd>No payment to refund</dd>
+                    <dd>None — no payment has been made, so there is nothing to refund</dd>
                   </div>
                 </dl>
+                <p>{paymentReason[link.payment.reason]}</p>
+                <h3>Timeline</h3>
+                <ol>
+                  <li>
+                    Booking link created
+                    {link.createdAt ? ` · ${dateLabel(link.createdAt)}` : ' · before timestamps were kept'}
+                  </li>
+                  <li>
+                    Return destination saved
+                    {link.pairedAt
+                      ? ` · ${dateLabel(link.pairedAt)}`
+                      : link.status === 'paired'
+                        ? ' · saved (time not recorded)'
+                        : ' · not yet'}
+                  </li>
+                  <li>Payment: {paymentLabel[link.payment.status].toLowerCase()}</li>
+                </ol>
+                {link.destination && profile && (
+                  <>
+                    <button
+                      className="rp-text"
+                      disabled={!!busy}
+                      onClick={() => perform('Checking this device', checkSaved)}
+                    >
+                      <RefreshCw size={16} aria-hidden /> Check this device for my saved return
+                    </button>
+                    {vaultStatus && <p role="status">{vaultStatus}</p>}
+                  </>
+                )}
+                {link.destination && !profile && (
+                  <p>Sign in with the matching customer wallet to check whether your saved return is on this device.</p>
+                )}
                 <p>
                   The organizer must approve and fund any refund. Saving a request gives them a private
                   destination to use if they cancel.

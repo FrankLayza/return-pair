@@ -1,6 +1,11 @@
 import { test } from 'node:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { openLinks } from '../server/links.ts';
+import { PRICE } from '../server/demo.ts';
 import { participant } from '../experiments/local-pair.mjs';
 
 test('one workshop link pairs once, remains private to its sessions and can be closed only by its organizer', async t => {
@@ -24,4 +29,69 @@ test('one workshop link pairs once, remains private to its sessions and can be c
   store.cancel('host', link.id);
   assert.equal(store.view('buyer', link.id).status, 'cancelled');
   assert.throws(() => store.pair('buyer', link.id, request));
+});
+
+test('payment summary is server-derived and never claims settlement', async t => {
+  // #given an open then paired link; #when viewed; #then payment is not_started
+  // with the authoritative price and no attempt or hash, then not_applicable after close.
+  const store = openLinks(':memory:');
+  t.after(store.close);
+  const charge = await (await participant().connect()).request();
+  const request = await (await participant().connect()).request();
+  const before = Date.now();
+  const link = store.create('host', { title: 'Bookbinding', studio: 'Folio', start: before + 3600000, charge });
+  assert.ok(link.createdAt >= before);
+  assert.equal(link.pairedAt, 0);
+  assert.deepEqual(link.payment, {
+    status: 'not_started', reason: 'payments_paused', amount: PRICE, asset: 'tBNB', chainId: 97, attemptId: null, txHash: null,
+  });
+  assert.deepEqual(link.refund, { status: 'none', reason: 'no_payment_made' });
+  const paired = store.pair('buyer', link.id, request);
+  assert.ok(paired.pairedAt >= link.createdAt);
+  assert.equal(paired.payment.status, 'not_started');
+  store.cancel('host', link.id);
+  const closed = store.view('host', link.id);
+  assert.equal(closed.payment.status, 'not_applicable');
+  assert.equal(closed.payment.reason, 'booking_closed');
+});
+
+test('an expired link reports an expired payment summary', async t => {
+  // #given a link whose workshop start/deadline passes; #when viewed; #then both
+  // link and payment statuses are expired, still without any attempt.
+  const store = openLinks(':memory:');
+  t.after(store.close);
+  const charge = await (await participant().connect()).request();
+  const link = store.create('host', { title: 'Bookbinding', studio: 'Folio', start: Date.now() + 1200, charge });
+  await new Promise((resolve) => setTimeout(resolve, 1300));
+  const viewed = store.view('host', link.id);
+  assert.equal(viewed.status, 'expired');
+  assert.equal(viewed.payment.status, 'expired');
+  assert.equal(viewed.payment.reason, 'request_expired');
+  assert.equal(viewed.payment.txHash, null);
+});
+
+test('a pre-timestamp store migrates in place with unknown times as zero', async t => {
+  // #given a user_version 0 database with the old links shape; #when reopened;
+  // #then rows survive, timestamps read 0 (unknown), and pairing still works.
+  const dir = mkdtempSync(join(tmpdir(), 'return-pair-links-'));
+  const path = join(dir, 'links.sqlite');
+  const charge = await (await participant().connect()).request();
+  const request = await (await participant().connect()).request();
+  const legacy = new DatabaseSync(path);
+  legacy.exec(`CREATE TABLE links(id TEXT PRIMARY KEY, host TEXT NOT NULL, title TEXT NOT NULL,
+    studio TEXT NOT NULL, start INTEGER NOT NULL, charge TEXT NOT NULL, chargeSlot TEXT UNIQUE NOT NULL,
+    deadline INTEGER NOT NULL, buyer TEXT, destination TEXT, returnSlot TEXT UNIQUE, closed INTEGER DEFAULT 0)`);
+  const chargeSlot = BigInt(JSON.parse(charge).noteAddressHashes[0]).toString();
+  const start = Date.now() + 3600000;
+  legacy.prepare('INSERT INTO links(id,host,title,studio,start,charge,chargeSlot,deadline) VALUES(?,?,?,?,?,?,?,?)')
+    .run('legacy-1', 'host', 'Bookbinding', 'Folio', start, charge, chargeSlot, start);
+  legacy.close();
+  const store = openLinks(path);
+  t.after(() => { store.close(); rmSync(dir, { recursive: true }); });
+  const viewed = store.view('host', 'legacy-1');
+  assert.equal(viewed.createdAt, 0);
+  assert.equal(viewed.payment.status, 'not_started');
+  const paired = store.pair('buyer', 'legacy-1', request);
+  assert.ok(paired.pairedAt > 0);
+  assert.equal(paired.createdAt, 0);
 });
