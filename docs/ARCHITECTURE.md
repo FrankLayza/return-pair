@@ -1,12 +1,14 @@
 # Architecture: current state and target boundaries
 
+Phase 0 route, runtime and screenshot evidence from 31 December 2026: [UI audit](ui-audit/README.md). The framework migrated to Next.js 16 App Router after that audit (see [migration plan](superpowers/plans/2026-12-31-nextjs-migration.md)); the Vite entry point remains in-tree as rollback only.
+
 ## Current runtime
 
-`src/main.tsx` dispatches routes via pathname (no router). The product uses `src/Workshops.tsx` with `src/Wallet.tsx`, optional `src/reown.ts`, `src/testnet.ts` and `src/requestVault.js`. `vite.config.ts` installs two local middleware APIs: `/api/links` (role accounts + bookings) and `/api/demo` (simulation). `server/accounts.ts` persists addresses, memberships, challenges and session hashes in `.data/accounts.sqlite`; `server/links.ts` persists booking links and two shareable SDK requests in `.data/links.sqlite`. `server/demo.ts` uses a separate `.data/demo.sqlite`. Serving `dist` alone does **not** serve either API. These local databases have independent implicit `CREATE TABLE IF NOT EXISTS` schemas, no numbered migrations, backups or cross-database foreign keys.
+Next.js App Router pages live in `app/` (`/`, `/app`, `/app/merchant`, `/app/bookings`, `/book/[id]`, `/demo`, `/halo`) and render the existing client components in `src/` (kebab-case files: `workshops.tsx`, `wallet.tsx`, `landing.tsx`, `home.tsx`, `pair-ui.tsx`, `welcome.tsx`, `story.tsx`, `demo-app.tsx`) with optional `src/reown.ts`, `src/testnet.ts` and dynamically imported `src/request-vault.js`. Components are SSR-safe client components: they receive route/booking props from the pages and read browser APIs only in effects/handlers. The local APIs `/api/links` (role accounts + bookings) and `/api/demo` (simulation) are Next route handlers (`app/api/*/route.ts`) adapting the framework-independent handlers in `server/http/` to the same stores. `server/accounts.ts` persists addresses, memberships, challenges and session hashes in `.data/accounts.sqlite`; `server/links.ts` persists booking links and two shareable SDK requests in `.data/links.sqlite`. `server/demo.ts` uses a separate `.data/demo.sqlite`. These local databases have independent implicit `CREATE TABLE IF NOT EXISTS` schemas, no numbered migrations, backups or cross-database foreign keys. The Vite rollback (`src/vite-entry.tsx`, `vite.config.ts`) mounts the same components and handlers.
 
 ```text
 browser wallet ── chain-97 read / personal_sign ──> browser UI
-browser UI ── same-origin JSON ──> Vite local API ──> accounts.sqlite + links.sqlite
+browser UI ── same-origin JSON ──> Next route handlers ──> accounts.sqlite + links.sqlite
 buyer IndexedDB ── AES-GCM (key in same browser profile) ──> saved request state
 demo UI ── /api/demo ──> demo.sqlite (synthetic only)
 experiments/ ── disposable Anvil + mock ASP + local relayer (not app runtime)
@@ -14,10 +16,10 @@ experiments/ ── disposable Anvil + mock ASP + local relayer (not app runtime
 
 ## Request-pair lifecycle now
 
-1. Merchant signs a single-use chain-97 challenge (`server/accounts.ts`), opens a local link, and `src/requestVault.js` generates a single-slot public receiving request plus locally encrypted recipient recovery state.
+1. Merchant signs a single-use chain-97 challenge (`server/accounts.ts`), opens a local link, and `src/request-vault.js` generates a single-slot public receiving request plus locally encrypted recipient recovery state.
 2. `/api/links create` validates price, asset, slot, expiry and organizer identity (`server/links.ts`). Workshop start doubles as booking deadline.
 3. Buyer signs into a separate customer role, generates its own return request in IndexedDB, verifies local reload, then sends only the shareable JSON to `/api/links pair`.
-4. Server checks distinct slots/keys and atomically claims the one-seat link. Buyer checks the returned shareable request equals the submitted copy (`src/Workshops.tsx`). Merchant can read shareable destination and close an unpaid link. No paid state exists for these links.
+4. Server checks distinct slots/keys and atomically claims the one-seat link. Buyer checks the returned shareable request equals the submitted copy (`src/workshops.tsx`). Merchant can read shareable destination and close an unpaid link. No paid state exists for these links.
 
 Neither role's wallet connection proves payment; request tags are public hints, not payer authentication. IndexedDB local reload is not an export or a device-independent backup.
 

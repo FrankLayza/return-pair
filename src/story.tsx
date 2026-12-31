@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pass } from "./PairUI";
+import { Pass } from "./pair-ui";
 import { ArrowDownRight, ArrowRight, Check, LockKeyhole } from "lucide-react";
 const steps = [
   [
