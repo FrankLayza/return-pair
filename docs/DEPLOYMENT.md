@@ -1,0 +1,7 @@
+# Deployment boundary
+
+**No hosted deployment has been performed.** `pnpm run build` emits a static Vite `dist/` bundle only; serving it without the Vite plugin removes `/api/links` and `/api/demo`. `pnpm run preview` is a local preview server, not a production API. No hosted merchant or refund workflow should be exposed from this architecture.
+
+Local pilot: Node >=24, pnpm 12.28.0, `pnpm install --frozen-lockfile`, `pnpm run dev`; open `http://127.0.0.1:5173/app`. Preview: `pnpm run build`, `pnpm run preview` on loopback. Use disposable test accounts and no real funds. `RETURN_PAIR_TEST=1` switches links/accounts/demo stores to memory for Playwright; it does not activate live settlement. `VITE_REOWN_PROJECT_ID` is optional and public. See [variables](ENVIRONMENT_VARIABLES.md).
+
+Before hosting: move local middleware into an independently deployable API; define authenticated HTTPS origins, rate limits, CSP/security headers and session/CSRF policy; choose persistent DB (PostgreSQL for multi-process operation; SQLite only with one writer and a persistent volume), apply reviewed numbered migrations as an operator-controlled step, provision backups and test restore, health/readiness checks, a separate reconciliation worker, structured redacted logs and alerting. No auto-running destructive DDL on startup. Do not publish `.data` or expose demo DB as real financial activity. Protocol deployment configuration needs its own approval and evidence gate. No deployment commands for a production environment are valid yet.

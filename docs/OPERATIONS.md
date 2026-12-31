@@ -1,0 +1,7 @@
+# Local pilot operations and incident runbook
+
+Local health: run frozen install, `pnpm test`, `pnpm run build`, then `pnpm run test:browser`. `/api/links` and `/api/demo` currently use JSON POST only; there is no `/health`, `/ready`, reconciliation worker, metrics endpoint, backup job or alerting. A successful Vite build does not mean the API or protocol is ready.
+
+For an RPC or relayer outage, do not substitute a public transfer; halt new settlement, keep the original attempt and reconcile against independent receipt/block data once the provider recovers. For unknown submission outcome, **never resubmit**; record and inspect original attempt and escalate if the provider cannot prove terminal outcome. For insufficient funding or expired request, keep obligation owed and route to manual review; do not redirect to an unapproved address. For database outage or suspected duplicate, pause submissions, preserve data, compare signed/chain evidence and perform a tested restore before resuming. For compromised merchant credentials, revoke sessions, rotate credentials and review audit history before unlocking any attempt. For lost buyer recovery data, disclose that wallet login restores only bookings, not the private request; no automatic public-address fallback.
+
+Before production operation, assign an on-call owner, persistent attempt timeline, queue-age and manual-review alerts, redacted request IDs, provider readiness checks, database snapshot/restore rehearsal and a written authorization policy. None is wired into this local pilot today.

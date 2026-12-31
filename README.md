@@ -49,6 +49,10 @@ The `/demo` React UI and `/api/demo` use fake identities, random request IDs, a 
 
 `server/requests.ts` separately uses the Privacy Pools v2 SDK 1.1.0 parser for offline validation of two shareable request payloads. Tests use synthetic values. The booking app generates SDK requests locally. It does not yet relay transfers or discover notes. Verify access to compatible BNB testnet infrastructure and sponsor eligibility before relying on a live demo. Do not use real funds.
 
+## Engineering status
+
+The [implementation status](docs/IMPLEMENTATION_STATUS.md) distinguishes the local app, simulation, and unconnected refund-reservation foundation. Review the [execution plan](docs/EXECUTION_PLAN.md), [architecture](docs/ARCHITECTURE.md), [protocol feasibility gate](docs/PROTOCOL_FEASIBILITY.md), [security boundaries](docs/SECURITY.md), [test strategy](docs/TEST_STRATEGY.md), [deployment boundary](docs/DEPLOYMENT.md), [environment variables](docs/ENVIRONMENT_VARIABLES.md), [database plan](docs/DATABASE.md), and [operations runbook](docs/OPERATIONS.md) before extending or hosting the pilot.
+
 ## Visual references
 
 The main page at `/` uses the supplied video clips and illustration, with local posters for reduced motion. The VBASE Living Page clock, scroll progress and tilt are in `src/vbase/`. MotionSites informed the staging. The workshop ticket keeps the booking reference and amount fixed while the transfer direction changes. Motion can be paused using the video control.
