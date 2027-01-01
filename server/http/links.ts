@@ -72,7 +72,11 @@ export function createLinksHandler(accounts: Accounts, links: Links) {
             ),
           );
         case 'list':
-          return send(links.list(requireRole('merchant')));
+          return send(links.list(requireRole('merchant'), cmd));
+        case 'overview':
+          return send(links.overview(requireRole('merchant')));
+        case 'detail':
+          return send(links.detail(requireRole('merchant'), cmd.id));
         case 'bookings':
           return send(links.bookings(requireRole('customer')));
         case 'create':

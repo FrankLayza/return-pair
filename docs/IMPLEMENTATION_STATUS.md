@@ -18,12 +18,12 @@ failing in baseline.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| `pnpm test` (Node 24.24.0 via pnpm) | **37 passed, 0 failed** | `tests/*.test.ts` — accounts, links (incl. payment-summary + migration), http-api, actions/demo, buyer-recovery, chain97, deposit-proof, network, paired-sdk, refund-attempts, requests |
+| `pnpm test` (Node 24.24.0 via pnpm) | **39 passed, 0 failed** | `tests/*.test.ts` — accounts, links (incl. payment-summary, migration, overview/filter/detail/events), http-api, actions/demo, buyer-recovery, chain97, deposit-proof, network, paired-sdk, refund-attempts, requests |
 | `pnpm run build` (`next build`, Next 16.5.3) | **Passed** (also run inside Playwright webServer) | 8 routes: `/`, `/_not-found`, `/api/demo`, `/api/links`, `/app`, `/app/bookings`, `/app/merchant`, `/book/[id]`, `/demo`, `/halo` |
 | `pnpm exec tsc --noEmit` | **Clean** | No `vite/client` types remain in `tsconfig.json` |
 | Lint | **Not defined** | No lint script in `package.json`; none was invented or marked passed |
 | CI | **Missing** | No `.github/` in repo |
-| Browser suite (`pnpm run test:browser`) | **26 passed, 0 failed** (Edge, desktop + mobile) | Builds Next and serves port 5197 (`playwright.config.ts`). Covers the Milestone 2 payment-detail + vault-check flow with synthetic wallets |
+| Browser suite (`pnpm run test:browser`) | **26 passed, 0 failed** at Milestone 2; `e2e/links.spec.ts` **6 passed** (desktop + mobile) at Milestone 3 against a reused production server | `playwright.config.ts` builds Next and serves port 5197 (or reuses a running server locally). Covers payment-detail + vault-check and merchant overview/search/detail flows with synthetic wallets |
 | Local rehearsal (`test:rehearsal`, `test:deposit`, `test:network`) | Not re-run this audit | Prior local-Anvil evidence in `BNB-TESTNET.md`; not public chain-97 proof |
 
 Bare `node` on this machine is v22.14.0 (below the `>=24` engine); use `pnpm` commands,
@@ -51,7 +51,8 @@ which pin Node 24.24.0 (`pnpm exec node --version` → v24.24.0).
 | Refund submission / reconciliation worker | Missing (real) / Mocked (demo) | No worker process, no relayer client in app runtime. Demo `reconcile` just flips local state (`server/demo.ts:59`) — "lost confirmation always models a successful local send" (`README.md:48`) |
 | Customer refund discovery (`discoverNotes`) | Missing in app / Local rehearsal only | No call in `src/`/`server/`. `experiments/pool-session.mjs` + `tests/paired-sdk.test.ts` exercise SDK scanner/discovery offline against synthetic/local events only |
 | Customer recovery UX | Partial (resume-check verified) | Vault reload-verifies at issue time and `hasSaved()` (`src/request-vault.js`) re-verifies a booking's saved return on this device (fingerprint match on paymentId+slot+tag after SDK reload), surfaced as "Check this device for my saved return" on the booking page — exercised end-to-end in `e2e/links.spec.ts`. Clearing site data still loses access (warned in `Terms`); wallet sign-in restores the booking list only, not keys; no cross-device recovery claimed |
-| Merchant overview metrics | Missing | Merchant page is a link list (`src/workshops.tsx:455-532`). No counts are computed. Link statuses (`open/paired/cancelled/expired`, `server/links.ts:30`) are derivable but unused for metrics |
+| Merchant overview metrics | Partial (link states, not money) | `links.overview(host)` (`server/links.ts`) counts persisted link statuses — awaiting-buyer / return-saved / closed / expired — rendered on the merchant page with definitions ("Counts are booking-link states from your saved links, not payments"). No payment/refund amounts are shown because no payment state exists yet |
+| Merchant booking search/filter + detail | Partial (verified locally) | `links.list(host,{query,status})` (owner-scoped, validated status filter) powers search on `/app/merchant`; `links.detail(host,id)` is ownership-checked (other merchants get the same "unavailable" error as a missing id) and returns lifecycle events (`link_events`: created/paired/cancelled with actor kind + timestamp, migration-backfilled once) plus a destination fingerprint. Detail page at `/app/merchant/[id]` shows payment summary, lifecycle, copy/open-guest-checkout and close actions. No money movement exists to approve or reject yet |
 | Booking search/filter, audit history | Missing | `list`/`bookings` return all rows for the owner, no pagination/filter. No audit-event table for real bookings |
 | Persistence / migrations | Partial (local) | Three SQLite files (`.data/accounts|links|demo.sqlite`) with `CREATE TABLE IF NOT EXISTS`; no numbered migrations except `refund-attempts` (`PRAGMA user_version`). No backups, no cross-DB FKs (`docs/DATABASE.md`) |
 | API surface | Partial | Single POST action-dispatch endpoint `/api/links` + `/api/demo` via Node-handler adapter (`server/http/next.ts`). No REST resources, pagination, or rate limiting. Ownership is enforced server-side (`requireRole`, host-scoped queries) |
@@ -106,13 +107,15 @@ Anvil rehearsal as testnet settlement.
    on the links store, honest payment-detail/timeline surface, vault `hasSaved` resume-check.
    Workshop discovery remains invite-link only (no public catalog — deliberate; links are
    single-seat invites). Payment-attempt records wait for Milestone 5.
-3. **Milestone 3 (next):** merchant overview counts derived from persisted link statuses
-   (awaiting buyer / paired / closed / expired — labelled as link states, not money),
-   booking detail + cancellation eligibility once paid state exists.
+3. **Milestone 3 (done this audit):** merchant overview counts, owner-scoped search/filter,
+   ownership-checked booking detail with lifecycle events and destination fingerprint;
+   close-link cancellation remains merchant-only and idempotent (no duplicate events).
+   Refund queue/approval waits for paid state (Milestone 5).
 4. **Milestone 5:** protocol adapter + two-wallet chain-97 proof, gated on the handoff.
 5. **Milestone 6:** re-run Playwright suite on Next, add `name`/`autocomplete`, accessibility
    pass, CI workflow (typecheck + test + build), deployment runbook updates.
 
-Next highest-priority work: Milestone 3 (merchant overview from persisted statuses).
-Live checkout remains blocked on the infrastructure handoff; no app-side change can
-unblock it.
+Next highest-priority work: Milestone 4 remainder (payment-attempt mirror of the refund
+lifecycle + reconciliation-worker seam, still without a live sender) and Milestone 6
+hardening (lint script, CI). Live checkout remains blocked on the infrastructure
+handoff; no app-side change can unblock it.

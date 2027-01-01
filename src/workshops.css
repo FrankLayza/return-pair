@@ -444,3 +444,45 @@
 .rp-wallet-list p {font-size:.875rem; margin:6px 2px 0}
 .rp-wallet-list button:disabled {cursor:not-allowed}
 .rp-wallet-list button:disabled:hover {background:var(--paper)}
+.rp-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.rp-overview div {
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 16px;
+}
+.rp-overview strong {
+  display: block;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.rp-overview span {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.rp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 20px;
+  margin-top: 20px;
+}
+.rp-filters label {
+  margin-top: 0;
+}
+.rp-filters select {
+  display: block;
+  min-height: 50px;
+  margin-top: 6px;
+  border: 1px solid #aaa8b5;
+  border-radius: 10px;
+  background: white;
+  padding: 0 12px;
+  font-size: 1rem;
+  color: var(--ink);
+}

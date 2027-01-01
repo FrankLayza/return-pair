@@ -29,6 +29,8 @@ type Link = {
   destination: string | null;
   createdAt: number;
   pairedAt: number;
+  closedAt: number;
+  destinationFingerprint: string | null;
   payment: {
     status: 'not_started' | 'expired' | 'not_applicable';
     reason: 'payments_paused' | 'request_expired' | 'booking_closed';
@@ -44,6 +46,13 @@ const paymentLabel: Record<Link['payment']['status'], string> = {
   not_started: 'Not started',
   expired: 'Expired — no payment made',
   not_applicable: 'Not applicable — booking closed',
+};
+type Overview = { total: number; awaitingBuyer: number; returnSaved: number; closed: number; expired: number };
+type LinkEventView = { type: 'created' | 'paired' | 'cancelled'; actor: 'merchant' | 'customer'; at: number };
+const eventLabel: Record<LinkEventView['type'], string> = {
+  created: 'Booking link created',
+  paired: 'Return destination saved',
+  cancelled: 'Booking closed by organizer',
 };
 const paymentReason: Record<Link['payment']['reason'], string> = {
   payments_paused: 'Payments are paused. No payment has been submitted for this booking.',
@@ -85,8 +94,9 @@ function Terms() {
 export function Workshops({
   route,
   bookingId,
-}: { route: 'entry' | 'merchant' | 'bookings' | 'buyer'; bookingId?: string }) {
+}: { route: 'entry' | 'merchant' | 'bookings' | 'buyer' | 'merchantDetail'; bookingId?: string }) {
   const buyer = route === 'buyer';
+  const merchantDetail = route === 'merchantDetail';
   const entry = route === 'entry';
   const bookings = route === 'bookings';
   const id = bookingId ?? '';
@@ -103,6 +113,10 @@ export function Workshops({
   const [copied, setCopied] = useState('');
   const [closing, setClosing] = useState('');
   const [vaultStatus, setVaultStatus] = useState('');
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [detailEvents, setDetailEvents] = useState<LinkEventView[]>([]);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [title, setTitle] = useState(''),
     [studio, setStudio] = useState(''),
     [when, setWhen] = useState('');
@@ -137,21 +151,39 @@ export function Workshops({
     setCopied('');
     setClosing('');
     setVaultStatus('');
+    setOverview(null);
+    setDetailEvents([]);
     if (buyer) setLinks((current) => current.map((item) => ({ ...item, destination: null })));
     else setLinks([]);
   }
   async function load() {
     const version = generation.current;
     const account: Profile | null = await api('profile');
-    const rows = buyer
-      ? [await api('view', { id })]
-      : account && (entry || account.role === role)
-        ? await api(account.role === 'customer' ? 'bookings' : 'list', { address: account.address })
-        : [];
+    let rows: Link[] = [];
+    let events: LinkEventView[] = [];
+    let counts: Overview | null = null;
+    if (buyer) {
+      rows = [await api('view', { id })];
+    } else if (merchantDetail) {
+      if (account?.role === 'merchant') {
+        const detail = await api('detail', { id, address: account.address });
+        events = detail.events ?? [];
+        rows = [detail];
+      }
+    } else if (account && (entry || account.role === role)) {
+      rows = await api(account.role === 'customer' ? 'bookings' : 'list', {
+        address: account.address,
+        ...(account.role === 'merchant' ? { query, status: statusFilter || undefined } : {}),
+      });
+      if (account.role === 'merchant')
+        counts = await api('overview', { address: account.address });
+    }
     if (version !== generation.current) return;
     if (wallet && account && account.address !== wallet.account) setWallet(undefined);
     setSession(account ?? undefined);
     setLinks(rows);
+    setDetailEvents(events);
+    setOverview(counts);
   }
   async function logout(keepSession = false) {
     if (!keepSession) await api('logout');
@@ -234,7 +266,7 @@ export function Workshops({
     );
   }
   useEffect(() => {
-    document.title = `Return Pair | ${entry && !session ? 'Choose account' : buyer ? 'Workshop checkout' : historyPage ? 'My bookings' : 'Workshop links'}`;
+    document.title = `Return Pair | ${entry && !session ? 'Choose account' : buyer ? 'Workshop checkout' : merchantDetail ? 'Booking detail' : historyPage ? 'My bookings' : 'Workshop links'}`;
   }, [session, historyPage]);
   const dialog = intent && (
         <WalletDialog
@@ -277,13 +309,15 @@ export function Workshops({
       <main id="work">
         <div className="rp-heading">
           <div>
-            <h1>{buyer ? 'Your booking' : historyPage ? 'My bookings' : 'Workshop links'}</h1>
+            <h1>{buyer ? 'Your booking' : merchantDetail ? 'Booking detail' : historyPage ? 'My bookings' : 'Workshop links'}</h1>
             <p>
               {buyer
                 ? 'Check the booking before saving a private return request.'
-                : historyPage
-                  ? 'Open a workshop invitation to save a return request.'
-                  : 'Create one link for each guest. Each link reserves a single seat.'}
+                : merchantDetail
+                  ? 'This booking\u2019s link, payment and lifecycle record.'
+                  : historyPage
+                    ? 'Open a workshop invitation to save a return request.'
+                    : 'Create one link for each guest. Each link reserves a single seat.'}
             </p>
           </div>
           <div className="rp-network">
@@ -482,6 +516,130 @@ export function Workshops({
               </section>
             </div>
           )
+        ) : merchantDetail ? (
+          profile ? (
+            link ? (
+              <section className="rp-detail" id="rp-records" tabIndex={-1}>
+                <h2>{link.title}</h2>
+                <p>
+                  {link.studio} &middot; {dateLabel(link.start)}
+                </p>
+                <dl>
+                  <div>
+                    <dt>Booking status</dt>
+                    <dd>{statusLabel[link.status]}</dd>
+                  </div>
+                  <div>
+                    <dt>Payment amount</dt>
+                    <dd>
+                      {balance(BigInt(link.payment.amount))} &middot; BSC Testnet (97)
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Payment</dt>
+                    <dd>{paymentLabel[link.payment.status]}</dd>
+                  </div>
+                  <div>
+                    <dt>Transaction</dt>
+                    <dd>
+                      {link.payment.txHash
+                        ? link.payment.txHash
+                        : 'No transaction — nothing has been submitted'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Refund</dt>
+                    <dd>None — no payment has been made, so there is nothing to refund</dd>
+                  </div>
+                  <div>
+                    <dt>Return destination fingerprint</dt>
+                    <dd>{link.destinationFingerprint ?? 'Not saved yet'}</dd>
+                  </div>
+                </dl>
+                <p>{paymentReason[link.payment.reason]}</p>
+                <h3>Lifecycle</h3>
+                {detailEvents.length ? (
+                  <ol>
+                    {detailEvents.map((event, index) => (
+                      <li key={index}>
+                        {eventLabel[event.type]} &middot;{' '}
+                        {event.at ? dateLabel(event.at) : 'time not recorded'} &middot; {event.actor}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p>No lifecycle events recorded for this booking.</p>
+                )}
+                {['open', 'paired'].includes(link.status) && (
+                  <div className="rp-actions">
+                    {link.status === 'open' && (
+                      <button
+                        disabled={!!busy}
+                        onClick={() =>
+                          perform('Copying', async () => {
+                            await navigator.clipboard.writeText(location.origin + linkPath(link.id));
+                            setCopied(link.id);
+                          })
+                        }
+                      >
+                        {copied === link.id ? (
+                          <>
+                            <Check size={16} aria-hidden /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={16} aria-hidden /> Copy link
+                          </>
+                        )}
+                      </button>
+                    )}
+                    {closing === link.id ? (
+                      <>
+                        <button
+                          className="rp-danger"
+                          disabled={!!busy}
+                          onClick={() =>
+                            perform('Closing', async () => {
+                              await api('cancel', { id: link.id, address: profile.address });
+                              setClosing('');
+                              await load();
+                            })
+                          }
+                        >
+                          Confirm closure
+                        </button>
+                        <button onClick={() => setClosing('')}>Keep open</button>
+                      </>
+                    ) : (
+                      <button onClick={() => setClosing(link.id)}>Close link</button>
+                    )}
+                  </div>
+                )}
+                <div className="rp-actions">
+                  <a href={linkPath(link.id)}>
+                    Open guest checkout <ArrowUpRight size={16} aria-hidden />
+                  </a>
+                </div>
+                <a className="rp-text" href="/app/merchant">
+                  Back to all bookings
+                </a>
+              </section>
+            ) : (
+              !busy && (
+                <button className="rp-text" onClick={() => perform('Refreshing', load)}>
+                  Retry booking <RefreshCw size={16} aria-hidden />
+                </button>
+              )
+            )
+          ) : (
+            <section>
+              <h2>Sign in as merchant</h2>
+              <p>Booking details are only visible to the organizer who created the link.</p>
+              <button className="pair-ink rp-action" disabled={!!busy} onClick={() => open('signin')}>
+                Sign in as merchant <ActionArrow />
+              </button>
+            </section>
+          )
         ) : (
           <>
             <div className="rp-layout">
@@ -550,7 +708,68 @@ export function Workshops({
                   Share only with your guest. Local links open on this computer. Use a separate browser
                   profile for the guest.
                 </p>
-                {!links.length && !busy && !error && <p>No booking links yet.</p>}
+                {overview && (
+                  <>
+                    <div className="rp-overview" aria-label="Workshop link overview">
+                      <div>
+                        <strong>{overview.awaitingBuyer}</strong>
+                        <span>Waiting for guest — no one has claimed these links yet</span>
+                      </div>
+                      <div>
+                        <strong>{overview.returnSaved}</strong>
+                        <span>Return saved — guest saved a return; payment not started</span>
+                      </div>
+                      <div>
+                        <strong>{overview.closed}</strong>
+                        <span>Closed by you before payment</span>
+                      </div>
+                      <div>
+                        <strong>{overview.expired}</strong>
+                        <span>Expired — start time passed</span>
+                      </div>
+                    </div>
+                    <p>Counts are booking-link states from your saved links, not payments. Total: {overview.total}.</p>
+                    <form
+                      className="rp-filters"
+                      role="search"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void perform('Searching', load);
+                      }}
+                    >
+                      <label>
+                        Search your links
+                        <input
+                          type="search"
+                          name="booking-search"
+                          placeholder="Workshop or organizer name"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        Status
+                        <select
+                          name="booking-status"
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value)}
+                        >
+                          <option value="">All statuses</option>
+                          <option value="open">Awaiting guest</option>
+                          <option value="paired">Return saved</option>
+                          <option value="cancelled">Closed</option>
+                          <option value="expired">Expired</option>
+                        </select>
+                      </label>
+                      <button className="rp-text" disabled={!!busy}>
+                        Search
+                      </button>
+                    </form>
+                  </>
+                )}
+                {!links.length && !busy && !error && (
+                  <p>{query || statusFilter ? 'No booking links match this search.' : 'No booking links yet.'}</p>
+                )}
                 {links.map((item) => (
                   <article key={item.id} className="rp-row">
                     <div>
@@ -560,8 +779,8 @@ export function Workshops({
                       </p>
                     </div>
                     <div className="rp-actions">
-                      <a href={linkPath(item.id)}>
-                        View checkout <ArrowUpRight size={16} aria-hidden />
+                      <a href={`/app/merchant/${item.id}`}>
+                        View booking <ArrowUpRight size={16} aria-hidden />
                       </a>
                       {['open', 'paired'].includes(item.status) && (
                         <>

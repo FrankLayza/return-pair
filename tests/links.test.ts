@@ -95,3 +95,52 @@ test('a pre-timestamp store migrates in place with unknown times as zero', async
   assert.ok(paired.pairedAt > 0);
   assert.equal(paired.createdAt, 0);
 });
+
+test('merchant overview counts link states and list filters by owner, text and status', async t => {
+  // #given links in open, paired and closed states across two hosts;
+  // #when the owner asks for overview and filtered lists; #then counts match
+  // persisted states only and other hosts' rows never appear.
+  const store = openLinks(':memory:');
+  t.after(store.close);
+  const mk = async (title: string) => (await participant().connect()).request().then(charge =>
+    store.create('host', { title, studio: 'Folio', start: Date.now() + 3600000, charge }));
+  const a = await mk('Bookbinding basics');
+  const b = await mk('Journal workshop');
+  const c = await mk('Bookbinding advanced');
+  const other = store.create('other-host', { title: 'Bookbinding basics', studio: 'Folio', start: Date.now() + 3600000, charge: await (await participant().connect()).request() });
+  store.pair('buyer', b.id, await (await participant().connect()).request());
+  store.cancel('host', c.id);
+  assert.deepEqual(store.overview('host'), { total: 3, awaitingBuyer: 1, returnSaved: 1, closed: 1, expired: 0 });
+  assert.deepEqual(store.overview('other-host'), { total: 1, awaitingBuyer: 1, returnSaved: 0, closed: 0, expired: 0 });
+  assert.deepEqual(store.list('host', { query: 'bookbinding' }).map(l => l.id).sort(), [a.id, c.id].sort());
+  assert.deepEqual(store.list('host', { status: 'paired' }).map(l => l.id), [b.id]);
+  assert.deepEqual(store.list('host', { query: 'folio', status: 'cancelled' }).map(l => l.id), [c.id]);
+  assert.equal(store.list('host', { query: 'no-such-workshop' }).length, 0);
+  assert.throws(() => store.list('host', { status: 'bogus' }), /filter/i);
+  assert.ok(!store.list('host').some(l => l.id === other.id));
+});
+
+test('merchant detail is owner-only and carries lifecycle events and a destination fingerprint', async t => {
+  // #given a paired then closed booking; #when its host opens detail and another
+  // merchant tries; #then only the host sees events/fingerprint and re-close is idempotent.
+  const store = openLinks(':memory:');
+  t.after(store.close);
+  const charge = await (await participant().connect()).request();
+  const request = await (await participant().connect()).request();
+  const link = store.create('host', { title: 'Bookbinding', studio: 'Folio', start: Date.now() + 3600000, charge });
+  assert.equal(store.view('buyer', link.id).destinationFingerprint, null);
+  store.pair('buyer', link.id, request);
+  const detail = store.detail('host', link.id);
+  assert.equal(detail.status, 'paired');
+  assert.ok(detail.destinationFingerprint && detail.destinationFingerprint.length === 16);
+  assert.deepEqual(detail.events.map(e => [e.type, e.actor]), [['created', 'merchant'], ['paired', 'customer']]);
+  assert.throws(() => store.detail('other-host', link.id), /unavailable/i);
+  assert.throws(() => store.pair('buyer', link.id, request) && store.detail('other-host', link.id), /unavailable/i);
+  store.cancel('host', link.id);
+  const closed = store.cancel('host', link.id);
+  assert.ok(closed.closedAt > 0);
+  const after = store.detail('host', link.id);
+  assert.deepEqual(after.events.map(e => e.type), ['created', 'paired', 'cancelled']);
+  assert.equal(after.events.filter(e => e.type === 'cancelled').length, 1);
+  assert.equal(after.payment.status, 'not_applicable');
+});
