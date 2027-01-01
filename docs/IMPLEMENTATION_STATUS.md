@@ -18,7 +18,7 @@ failing in baseline.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| `pnpm test` (Node 24.24.0 via pnpm) | **39 passed, 0 failed** | `tests/*.test.ts` — accounts, links (incl. payment-summary, migration, overview/filter/detail/events), http-api, actions/demo, buyer-recovery, chain97, deposit-proof, network, paired-sdk, refund-attempts, requests |
+| `pnpm test` (Node 24.24.0 via pnpm) | **50 passed, 0 failed** | `tests/*.test.ts` — accounts, links (incl. payment-summary, migration, overview/filter/detail/events), http-api, actions/demo, buyer-recovery, chain97, deposit-proof, network, paired-sdk, refund-attempts, payment-attempts, reconcile, requests |
 | `pnpm run build` (`next build`, Next 16.5.3) | **Passed** (also run inside Playwright webServer) | 8 routes: `/`, `/_not-found`, `/api/demo`, `/api/links`, `/app`, `/app/bookings`, `/app/merchant`, `/book/[id]`, `/demo`, `/halo` |
 | `pnpm exec tsc --noEmit` | **Clean** | No `vite/client` types remain in `tsconfig.json` |
 | Lint | **Not defined** | No lint script in `package.json`; none was invented or marked passed |
@@ -47,7 +47,8 @@ which pin Node 24.24.0 (`pnpm exec node --version` → v24.24.0).
 | Merchant payment confirmation | Missing (real) / Mocked (demo) | No chain observation, note discovery, or verification wired to `links`. Demo `server/demo.ts:pay` is a conditional SQLite update with constants — labelled simulation only |
 | Cancellation | Partial (local) | `server/links.ts:cancel` closes an unpaid link, merchant-only (`host=?`). No paid-booking cancellation, eligibility window, or refund obligation record |
 | Refund approval (merchant) | Mocked (demo) / Missing (real) | Demo: `server/demo.ts:refund` + `server/actions.ts`. Real app: no refund queue, no approval endpoint, no eligibility/amount/destination server validation |
-| Durable refund-attempt reservation | Partial (foundation, extended this audit) | `server/refund-attempts.ts` (schema v2) — isolated SQLite store, unique idempotency key + partial unique index (one active attempt per order), lifecycle `reserved → submitting → outcome_unknown → confirmed / failed`. Terminal states require evidence (tx hash / verified-failure reason code); a fresh attempt is allowed only after conclusive failure; every transition writes an audit event in the same transaction (`tests/refund-attempts.test.ts`, 12 tests). **Still not wired to any HTTP API, order, or sender**; opened only by tests. No reconciliation worker reads it yet |
+| Durable refund-attempt reservation | Partial (foundation, extended this audit) | `server/refund-attempts.ts` (schema v2) — isolated SQLite store, unique idempotency key + partial unique index (one active attempt per order), lifecycle `reserved → submitting → outcome_unknown → confirmed / failed`. Terminal states require evidence (tx hash / verified-failure reason code); a fresh attempt is allowed only after conclusive failure; every transition writes an audit event in the same transaction (`tests/refund-attempts.test.ts`, 12 tests). **Still not wired to any HTTP API, order, or sender**; opened only by tests |
+| Durable payment attempts + reconciliation seam | Partial (foundation) | `server/payment-attempts.ts` mirrors the refund lifecycle for payments (chain-97 enforced, charge fingerprint, `listStuck()` oldest-first). `server/reconcile.ts` is a probe-only worker seam: it can apply confirmed/failed/unknown from an injected probe for both stores and structurally cannot submit a transfer. Unknown/error outcomes stay locked; batch limit honoured (`tests/payment-attempts.test.ts`, `tests/reconcile.test.ts`). Not wired to HTTP, orders, or a chain probe yet |
 | Refund submission / reconciliation worker | Missing (real) / Mocked (demo) | No worker process, no relayer client in app runtime. Demo `reconcile` just flips local state (`server/demo.ts:59`) — "lost confirmation always models a successful local send" (`README.md:48`) |
 | Customer refund discovery (`discoverNotes`) | Missing in app / Local rehearsal only | No call in `src/`/`server/`. `experiments/pool-session.mjs` + `tests/paired-sdk.test.ts` exercise SDK scanner/discovery offline against synthetic/local events only |
 | Customer recovery UX | Partial (resume-check verified) | Vault reload-verifies at issue time and `hasSaved()` (`src/request-vault.js`) re-verifies a booking's saved return on this device (fingerprint match on paymentId+slot+tag after SDK reload), surfaced as "Check this device for my saved return" on the booking page — exercised end-to-end in `e2e/links.spec.ts`. Clearing site data still loses access (warned in `Terms`); wallet sign-in restores the booking list only, not keys; no cross-device recovery claimed |
@@ -98,11 +99,11 @@ Anvil rehearsal as testnet settlement.
 
 ## Prioritised backlog
 
-1. **Milestone 4 (partially done this audit):** durable attempt lifecycle in
-   `server/refund-attempts.ts` (terminal confirmed/failed only with reconciled evidence,
-   audit events, new attempt only after conclusive failure). Still isolated — no HTTP
-   exposure until paid orders exist. Remaining: payment-attempt mirror, reconciliation
-   worker, and wiring to a real sender once Milestone 5 unblocks.
+1. **Milestone 4 (done except live wiring):** durable refund + payment attempt lifecycles
+   with evidence-gated terminal states and audit events, plus a probe-only reconciliation
+   seam (`server/reconcile.ts`). Still isolated — no HTTP exposure until paid orders exist.
+   Remaining: wire both stores to the order service and a real chain/relayer probe +
+   sender once Milestone 5 unblocks.
 2. **Milestone 2 (done this audit):** server-derived payment/refund summaries + timestamps
    on the links store, honest payment-detail/timeline surface, vault `hasSaved` resume-check.
    Workshop discovery remains invite-link only (no public catalog — deliberate; links are
