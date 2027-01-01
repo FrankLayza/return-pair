@@ -541,6 +541,13 @@
     grid-template-columns: 110px minmax(0, 1fr) 48px;
   }
 }
+.rp-detail dl div {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  padding: 13px 16px;
+}
 .rp-overview {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
