@@ -13,7 +13,7 @@ Sequence:
 | --- | --- |
 | `00-merchant-signed-out.png` | `/app/merchant` before sign-in |
 | `01-merchant-create-form.png` | New-booking form filled, ticket preview reset after creation |
-| `02-merchant-overview-and-list.png` | Merchant overview counts (Waiting for guest: 1, Total: 1), search/status filters, link row |
+| `02-merchant-overview-and-list.png` | Merchant overview counts (Waiting for guest: 1, Total: 1), charts (last-7-days bars, status donut, created→return-saved funnel), search/status filters, link row |
 | `03-merchant-booking-detail-open.png` | `/app/merchant/[id]` before the guest claims the seat |
 | `04-guest-booking-paired.png` | Guest `/book/[id]` after saving the private return request |
 | `05-merchant-booking-detail-paired.png` | Merchant detail after pairing: payment “Not started”, destination fingerprint, lifecycle events |
