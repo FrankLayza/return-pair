@@ -47,13 +47,137 @@ const paymentLabel: Record<Link['payment']['status'], string> = {
   expired: 'Expired — no payment made',
   not_applicable: 'Not applicable — booking closed',
 };
-type Overview = { total: number; awaitingBuyer: number; returnSaved: number; closed: number; expired: number };
+type Overview = {
+  total: number;
+  awaitingBuyer: number;
+  returnSaved: number;
+  closed: number;
+  expired: number;
+  funnel: { created: number; paired: number };
+  createdLast7Days: { label: string; count: number }[];
+};
 type LinkEventView = { type: 'created' | 'paired' | 'cancelled'; actor: 'merchant' | 'customer'; at: number };
 const eventLabel: Record<LinkEventView['type'], string> = {
   created: 'Booking link created',
   paired: 'Return destination saved',
   cancelled: 'Booking closed by organizer',
 };
+function LinksBarChart({ days }: { days: Overview['createdLast7Days'] }) {
+  const max = Math.max(1, ...days.map((d) => d.count));
+  const total = days.reduce((sum, d) => sum + d.count, 0);
+  const height = 140;
+  return (
+    <svg
+      viewBox="0 0 560 210"
+      role="img"
+      aria-label={`Booking links created per day over the last 7 days. ${total} created.`}
+    >
+      {[0, 0.5, 1].map((fraction) => (
+        <g key={fraction}>
+          <line x1="36" x2="552" y1={170 - height * fraction} y2={170 - height * fraction} stroke="#ddd7f2" strokeDasharray="3 5" />
+          <text x="30" y={174 - height * fraction} textAnchor="end" fontSize="11" fill="#696577">
+            {Math.round(max * fraction)}
+          </text>
+        </g>
+      ))}
+      {days.map((day, index) => {
+        const barHeight = (day.count / max) * height;
+        const x = 52 + index * 72;
+        return (
+          <g key={index}>
+            <rect x={x} y={170 - barHeight} width="42" height={Math.max(barHeight, day.count ? 6 : 0)} rx="12" fill="#513892">
+              <title>{`${day.label}: ${day.count} ${day.count === 1 ? 'link' : 'links'} created`}</title>
+            </rect>
+            <text x={x + 21} y="194" textAnchor="middle" fontSize="12" fill="#696577">
+              {day.label}
+            </text>
+          </g>
+        );
+      })}
+      <line x1="36" x2="552" y1="170" y2="170" stroke="#b9b2d8" />
+    </svg>
+  );
+}
+function StatusDonut({ overview }: { overview: Overview }) {
+  const segments = [
+    { label: 'Waiting for guest', value: overview.awaitingBuyer, color: '#513892' },
+    { label: 'Return saved', value: overview.returnSaved, color: '#9d8cff' },
+    { label: 'Closed', value: overview.closed, color: '#c9c2e8' },
+    { label: 'Expired', value: overview.expired, color: '#e3def5' },
+  ];
+  const radius = 62;
+  const circumference = 2 * Math.PI * radius;
+  let offset = circumference / 4;
+  return (
+    <div className="rp-donut-wrap">
+      <svg
+        viewBox="0 0 160 160"
+        width="160"
+        height="160"
+        role="img"
+        aria-label={`Link status distribution. ${overview.total} links in total.`}
+      >
+        <circle cx="80" cy="80" r={radius} fill="none" stroke="#eeeaf9" strokeWidth="22" />
+        {overview.total > 0 &&
+          segments.map((segment) => {
+            const length = (segment.value / overview.total) * circumference;
+            const dashOffset = offset;
+            offset -= length;
+            return (
+              <circle
+                key={segment.label}
+                cx="80"
+                cy="80"
+                r={radius}
+                fill="none"
+                stroke={segment.color}
+                strokeWidth="22"
+                strokeDasharray={`${Math.max(length - 1.5, 0)} ${circumference}`}
+                strokeDashoffset={dashOffset}
+              >
+                <title>{`${segment.label}: ${segment.value}`}</title>
+              </circle>
+            );
+          })}
+        <text x="80" y="79" textAnchor="middle" fontSize="26" fontWeight="650" fill="#241d3d">
+          {overview.total}
+        </text>
+        <text x="80" y="99" textAnchor="middle" fontSize="12" fill="#696577">
+          links
+        </text>
+      </svg>
+      <ul className="rp-legend">
+        {segments.map((segment) => (
+          <li key={segment.label}>
+            <span className="rp-dot" style={{ background: segment.color }} aria-hidden />
+            {segment.label}: <strong>{segment.value}</strong>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+function BookingFunnel({ funnel }: { funnel: Overview['funnel'] }) {
+  const percent = funnel.created ? Math.round((funnel.paired / funnel.created) * 100) : 0;
+  return (
+    <div className="rp-funnel">
+      <div className="rp-funnel-row">
+        <span className="rp-funnel-label">
+          Links created<strong>{funnel.created}</strong>
+        </span>
+        <span className="rp-funnel-bar" style={{ width: '100%' }} aria-hidden />
+        <span>100%</span>
+      </div>
+      <div className="rp-funnel-row">
+        <span className="rp-funnel-label">
+          Return saved<strong>{funnel.paired}</strong>
+        </span>
+        <span className="rp-funnel-bar paired" style={{ width: `${Math.max(percent, funnel.paired ? 4 : 0)}%` }} aria-hidden />
+        <span>{percent}%</span>
+      </div>
+    </div>
+  );
+}
 const paymentReason: Record<Link['payment']['reason'], string> = {
   payments_paused: 'Payments are paused. No payment has been submitted for this booking.',
   request_expired: 'The payment request expired before any payment was submitted.',
@@ -731,6 +855,25 @@ export function Workshops({
                       </div>
                     </div>
                     <p>Counts are booking-link states from your saved links, not payments. Total: {overview.total}.</p>
+                    <div className="rp-charts">
+                      <div className="rp-chart-card">
+                        <h3>Booking links created</h3>
+                        <p className="rp-chart-sub">Last 7 days, from saved link timestamps</p>
+                        <LinksBarChart days={overview.createdLast7Days} />
+                      </div>
+                      <div className="rp-chart-card">
+                        <h3>Link status</h3>
+                        <p className="rp-chart-sub">Share of your {overview.total} saved links</p>
+                        <StatusDonut overview={overview} />
+                      </div>
+                    </div>
+                    <div className="rp-chart-card rp-funnel-card">
+                      <h3>From link to saved return</h3>
+                      <p className="rp-chart-sub">
+                        Every link you created, and how many guests went on to save a private return request
+                      </p>
+                      <BookingFunnel funnel={overview.funnel} />
+                    </div>
                     <form
                       className="rp-filters"
                       role="search"

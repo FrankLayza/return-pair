@@ -110,8 +110,18 @@ test('merchant overview counts link states and list filters by owner, text and s
   const other = store.create('other-host', { title: 'Bookbinding basics', studio: 'Folio', start: Date.now() + 3600000, charge: await (await participant().connect()).request() });
   store.pair('buyer', b.id, await (await participant().connect()).request());
   store.cancel('host', c.id);
-  assert.deepEqual(store.overview('host'), { total: 3, awaitingBuyer: 1, returnSaved: 1, closed: 1, expired: 0 });
-  assert.deepEqual(store.overview('other-host'), { total: 1, awaitingBuyer: 1, returnSaved: 0, closed: 0, expired: 0 });
+  const overview = store.overview('host');
+  assert.deepEqual(
+    { total: overview.total, awaitingBuyer: overview.awaitingBuyer, returnSaved: overview.returnSaved, closed: overview.closed, expired: overview.expired },
+    { total: 3, awaitingBuyer: 1, returnSaved: 1, closed: 1, expired: 0 },
+  );
+  assert.deepEqual(overview.funnel, { created: 3, paired: 1 });
+  assert.equal(overview.createdLast7Days.length, 7);
+  assert.equal(overview.createdLast7Days.reduce((sum, day) => sum + day.count, 0), 3);
+  assert.equal(overview.createdLast7Days[6].count, 3);
+  const otherOverview = store.overview('other-host');
+  assert.equal(otherOverview.total, 1);
+  assert.equal(otherOverview.funnel.paired, 0);
   assert.deepEqual(store.list('host', { query: 'bookbinding' }).map(l => l.id).sort(), [a.id, c.id].sort());
   assert.deepEqual(store.list('host', { status: 'paired' }).map(l => l.id), [b.id]);
   assert.deepEqual(store.list('host', { query: 'folio', status: 'cancelled' }).map(l => l.id), [c.id]);

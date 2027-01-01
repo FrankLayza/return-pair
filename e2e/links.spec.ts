@@ -71,8 +71,11 @@ test('organizer creates a link, separate browser prepares a private return, orga
   await page.screenshot({ path: info.outputPath('organizer.png'), fullPage: true });
   await page.getByRole('button', { name: 'Create booking link' }).click();
   await expect(page.getByRole('link', { name: 'View booking' })).toBeVisible({ timeout: 25000 });
-  await expect(page.getByText('Waiting for guest')).toBeVisible();
+  await expect(page.getByText('Waiting for guest — no one has claimed these links yet')).toBeVisible();
   await expect(page.getByText(/Total: 1\./)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Booking links created' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Link status' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'From link to saved return' })).toBeVisible();
   await page.getByLabel('Search your links').fill('handbound');
   await page.getByLabel('Search your links').press('Enter');
   await expect(page.getByRole('link', { name: 'View booking' })).toBeVisible();

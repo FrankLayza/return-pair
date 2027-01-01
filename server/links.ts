@@ -16,6 +16,11 @@ export type MerchantOverview = {
   returnSaved: number;
   closed: number;
   expired: number;
+  // Funnel from lifecycle events: every link ever paired, even if later closed.
+  funnel: { created: number; paired: number };
+  // Links created per local day for the last 7 days (today last). Legacy rows
+  // with createdAt=0 are excluded because their creation day is unknown.
+  createdLast7Days: { label: string; count: number }[];
 };
 const LINK_STATUSES: LinkStatus[] = ['open', 'paired', 'cancelled', 'expired'];
 function statusOf(row: Pick<Row, 'closed' | 'deadline' | 'buyer'>): LinkStatus {
@@ -149,16 +154,39 @@ export function openLinks(path: string) {
         .map(row => expose(row, host));
     },
     overview(host: string): MerchantOverview {
-      const counts: MerchantOverview = { total: 0, awaitingBuyer: 0, returnSaved: 0, closed: 0, expired: 0 };
-      for (const row of db.prepare('SELECT * FROM links WHERE host=?').all(host) as Row[]) {
+      const rows = db.prepare('SELECT * FROM links WHERE host=?').all(host) as Row[];
+      const counts = { total: 0, awaitingBuyer: 0, returnSaved: 0, closed: 0, expired: 0 };
+      const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      const days: { label: string; count: number }[] = [];
+      for (let offset = 6; offset >= 0; offset--) {
+        const day = new Date(Date.now() - offset * 86400000);
+        days.push({ label: day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), count: 0 });
+      }
+      const labelByKey = new Map(days.map((day, i) => {
+        const d = new Date(Date.now() - (6 - i) * 86400000);
+        return [dayKey(d), day];
+      }));
+      for (const row of rows) {
         counts.total++;
         const status = statusOf(row);
         if (status === 'open') counts.awaitingBuyer++;
         else if (status === 'paired') counts.returnSaved++;
         else if (status === 'cancelled') counts.closed++;
         else counts.expired++;
+        if (row.createdAt > 0) {
+          const bucket = labelByKey.get(dayKey(new Date(row.createdAt)));
+          if (bucket) bucket.count++;
+        }
       }
-      return counts;
+      const paired = db.prepare(
+        `SELECT COUNT(*) AS n FROM link_events e JOIN links l ON l.id=e.linkId
+         WHERE l.host=? AND e.type='paired'`,
+      ).get(host) as { n: number };
+      return {
+        ...counts,
+        funnel: { created: counts.total, paired: paired.n },
+        createdLast7Days: days,
+      };
     },
     detail(host: string, id: string) {
       const row = lookup(id);
