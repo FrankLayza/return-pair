@@ -248,6 +248,8 @@ export function Workshops({
     if (!buyer) {
       setTitle('');
       setWhen('');
+      const counts: Overview = await api('overview', { address });
+      if (generation.current === version) setOverview(counts);
     }
     requestAnimationFrame(() => document.getElementById('rp-records')?.focus());
   }

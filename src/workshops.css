@@ -444,6 +444,11 @@
 .rp-wallet-list p {font-size:.875rem; margin:6px 2px 0}
 .rp-wallet-list button:disabled {cursor:not-allowed}
 .rp-wallet-list button:disabled:hover {background:var(--paper)}
+.rp-detail > h2 {
+  font-size: clamp(1.45rem, 2.3vw, 1.95rem);
+  font-weight: 560;
+  letter-spacing: -0.035em;
+}
 .rp-overview {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
