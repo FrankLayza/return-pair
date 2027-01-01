@@ -136,6 +136,9 @@ export function openRefundAttempts(path: string, now: () => number = Date.now) {
      ORDER BY createdAt DESC, rowid DESC LIMIT 1`);
   const eventsForAttempt = db.prepare(
     'SELECT * FROM refund_attempt_events WHERE attemptId=? ORDER BY id ASC');
+  const stuck = db.prepare(
+    `SELECT * FROM refund_attempts
+     WHERE status IN ('submitting','outcome_unknown') ORDER BY updatedAt ASC LIMIT ?`);
   const get = (id: string): RefundAttempt | null => (byId.get(id) as RefundAttempt | undefined) ?? null;
   const getForOrder = (orderId: string): RefundAttempt | null =>
     (latestForOrder.get(orderId) as RefundAttempt | undefined) ?? null;
@@ -216,6 +219,9 @@ export function openRefundAttempts(path: string, now: () => number = Date.now) {
     getActiveForOrder,
     listEvents: (attemptId: string): RefundAttemptEvent[] =>
       eventsForAttempt.all(attemptId) as RefundAttemptEvent[],
+    // Stuck candidates for the reconciliation worker, oldest first. Reserved
+    // attempts are excluded: nothing was ever submitted for them.
+    listStuck: (limit = 50): RefundAttempt[] => stuck.all(limit) as RefundAttempt[],
     reserve,
     markSubmitting: (id: string) => transition(id, ['reserved'], 'submitting'),
     markOutcomeUnknown: (id: string) => transition(id, ['submitting'], 'outcome_unknown'),
