@@ -26,6 +26,8 @@
     "test": "node --test tests/*.test.ts",
     "test:browser": "playwright test",
     "test:rehearsal": "node experiments/rehearsal.test.mjs",
+    "test:local-chain": "node experiments/rehearsal.test.mjs",
+    "local:check": "node scripts/local-check.mjs",
     "test:network": "node experiments/testnet.ts",
     "test:deposit": "node experiments/deposit-proof.mjs"
   },
